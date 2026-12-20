@@ -1,0 +1,75 @@
+/* BokBokMoa/typography.json. Keep one real local file for each weight. */
+/* Preserve the original baseline but remove excess vertical font metrics
+   (85% ascent, 59.8% descent) from the logo and compact headings. */
+@font-face{font-family:Dongle;ascent-override:54%;descent-override:28.8%;line-gap-override:0%;src:url('../assets/fonts/Dongle/Dongle-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+@font-face{font-family:Jua;src:url('../assets/fonts/Jua/Jua-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:"LINE Seed Sans KR";src:url('../assets/fonts/LINESeedKR/LINESeedKR-Rg.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Gaegu;src:url('../assets/fonts/Gaegu/Gaegu-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Gaegu;src:url('../assets/fonts/Gaegu/Gaegu-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
+
+html[data-bok][data-theme="almanac"] {
+  --bok-title:Dongle, var(--font-ui);
+  --bok-action:Jua, var(--font-ui);
+  --bok-body:"LINE Seed Sans KR", var(--font-ui);
+  --bok-letter:Gaegu, var(--font-ui);
+  --bok-main:700 2.5625rem/2.3125rem var(--bok-title);
+  --bok-label:400 .9375rem/1.5rem var(--bok-body);
+  --bok-description:400 1.125rem/2rem var(--bok-body);
+  --bok-button:400 1.0625rem/1.5rem var(--bok-action);
+  --bok-heading:700 1.75rem/1.5rem var(--bok-title);
+  --tab-height:calc(max(75px, 2.25rem + 39px) + var(--safe-bottom));
+
+  & .bok-tabs button {
+    font:400 .75rem/1.125rem var(--bok-action); letter-spacing:0; min-width:0;
+    text-align:center; word-break:keep-all; overflow-wrap:anywhere;
+  }
+  & .bk-home header strong, & .app-heading .brand {
+    font:700 2.625rem/2.1875rem var(--bok-title); letter-spacing:-.015em;
+    padding-block:.12em .04em; height:auto; white-space:nowrap;
+  }
+  & .bk-home header {flex-wrap:wrap; row-gap:2px}
+  & .bk-home header button, & .bk-home .bk-body > button:not(.peek-letter,.sms-alert),
+  & .cols-home > .sheet:first-child > .btn, & .cols-finder :is(.btn,.mini-btn), & .intro-choice {
+    font:var(--bok-button); letter-spacing:0; white-space:normal; height:auto; overflow-wrap:anywhere;
+  }
+  & .bk-home .bk-body h1, & .cols-home .today-score + .h-body {
+    font:var(--bok-main); letter-spacing:-.015em; word-break:keep-all; overflow-wrap:anywhere;
+    text-wrap:balance; padding-block:.1em .04em; height:auto;
+  }
+  & .bk-home .bk-body :is(.day-label,button.peek-letter), & .bk-home .sms-alert small,
+  & .cols-home > .sheet:first-child :is(.h-note,.ts-grade,.ts-sub,.bk-fields strong),
+  & .cols-finder :is(.h-note,.ui-caption), & .intro-msg-head, & .sms-page .bj-today {
+    font:var(--bok-label); letter-spacing:-.015em; white-space:normal; height:auto;
+    overflow-wrap:anywhere; word-break:keep-all;
+  }
+  & .cols-home .today-score .ts-label, & .cols-finder .h-display, & .intro-bar .grow {
+    font:var(--bok-heading); letter-spacing:0; padding-block:.1em .05em; height:auto;
+    white-space:normal; overflow-wrap:anywhere;
+  }
+  & .bk-home .bk-body > p:not(.day-label), & .cols-home > .sheet:first-child > .h-body:not(.today-score + .h-body),
+  & .cols-finder .h-body, & :is(.cols-home > .sheet:first-child,.cols-finder) .score-line :is(.label,.value) {
+    font:var(--bok-description); letter-spacing:-.015em; overflow-wrap:anywhere; word-break:keep-all;
+  }
+  & .cols-home .today-score {height:auto; grid-template-rows:minmax(28px,auto) minmax(84px,auto); row-gap:4px}
+  & .cols-home .today-score .ts-num {font-family:var(--bok-body);font-weight:400;line-height:1.34}
+  & .cols-home .ts-label {transform:none}
+  & .cols-home .bk-fields {grid-template-columns:repeat(4,minmax(0,1fr))}
+  & .cols-home .bk-fields button {min-width:0; font:var(--bok-label); overflow-wrap:anywhere}
+  & :is(.cols-home > .sheet:first-child,.cols-finder) .score-line {height:auto;min-height:2rem}
+  & :is(.cols-home > .sheet:first-child,.cols-finder) .score-line .label {white-space:normal;overflow:visible}
+  & :is(.cols-home > .sheet:first-child,.cols-finder) .score-line .value {white-space:nowrap;flex-shrink:0}
+  /* The existing long-form message is still reachable via the original inbox. */
+  & .app .intro-msg .intro-text {
+    font:400 1.5625rem/1.875rem var(--bok-letter);
+    letter-spacing:-.0025em; overflow-wrap:anywhere; white-space:pre-wrap; height:auto;
+    background-size:auto 1.875rem;
+  }
+  & .intro-msg-head {flex-wrap:wrap;align-items:center}
+  & .intro-msg-head > span:first-child {font:700 2.0625rem/2.125rem var(--bok-letter);letter-spacing:-.015em}
+  & .intro-bar {height:auto;min-height:40px;flex-wrap:wrap}
+  & .intro-body {overflow-y:auto;min-height:0}
+  & .app-heading {height:auto;flex-wrap:wrap}
+}
+@media(max-width:360px) {
+  html[data-bok] .bk-home header {padding-inline:14px;column-gap:6px}
+}

@@ -1,9 +1,17 @@
-import { useMemo, useState } from 'react';
-import { CREATOR_EMAIL, signOut, useSession } from './account';
+import { useEffect, useMemo, useState } from 'react';
+import { CREATOR_EMAIL, saveAccount, supabase, signOut, useSession } from './account';
 import { type Profile, sajuOf } from './fortune/personal';
 import { type Field, gradeOfAverage, scoreDay } from './fortune/score';
 import { buildIcs, openIcs } from './ics';
 import { useAccountLoad, useAccountSave } from './useAccountData';
+import { BokStage } from './screens/BokStage';
+import { BokIcon } from './screens/BokIcon';
+import { ContactPhoto, Inbox, MailContext } from './screens/Inbox';
+import { contacts, deliver } from './fortune/inbox';
+import { EntryLayout } from './screens/EntryLayout';
+import { dayInfo } from './fortune/date';
+import { dailyNote, letterDue } from './fortune/daily';
+import { BokHome, BokMessages } from './screens/BokHome';
 import { AccountGroup } from './screens/Account';
 import { KIND_FIELDS, fieldScore } from './fortune/finder';
 import { Calendar, type Mode } from './screens/Calendar';
@@ -36,6 +44,19 @@ export function App() {
   const session = useSession();
   if (session === undefined) return <AccountStatus />;
   if (session) return <SignedIn key={session.user.id} id={session.user.id} email={session.user.email} />;
+  return <SignedOut />;
+}
+
+function SignedOut() {
+  const [guest, setGuest] = useState(false);
+  const params = new URLSearchParams(location.search);
+  if (document.documentElement.dataset.bok && !guest && !params.has('comparison') && !params.has('tab')) {
+    return <EntryLayout><article>
+      <strong>복복모아</strong>
+      <div className="bk-welcome" aria-hidden="true"><BokStage play={-1} setPlay={()=>{}} welcome/></div>
+      <AccountGroup isCreator={false} creatorOn={false} onCreator={() => {}} onGuest={() => setGuest(true)} />
+    </article></EntryLayout>;
+  }
   const initial = emptyData();
   if (new URLSearchParams(location.search).get('comparison') === 'sample') {
     initial.profile = { birthDate: '2001-12-01', calendar: 'solar', isLeapMonth: false, birthTime: '02:52' };
@@ -61,13 +82,53 @@ function AccountStatus({ error, retry }: { error?: string; retry?: () => void })
 }
 
 function SignedIn({ id, email }: { id: string; email?: string }) {
-  const { row, error, retry } = useAccountLoad(id);
+  const { row: loaded, error, retry } = useAccountLoad(id);
+  const [saved, setSaved] = useState<{ payload: UserData; version: number }>();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState('');
+  const row = saved ?? loaded;
   if (row === undefined) return <AccountStatus error={error} retry={retry} />;
+  if (document.documentElement.dataset.bok && !row?.payload.profile && !row?.payload.onboarded) {
+    const finish = async (profile: Profile | null) => {
+      if (busy) return;
+      const payload = { ...(row?.payload ?? emptyData()), profile, onboarded: true };
+      setBusy(true);
+      setFailure('');
+      try {
+        const version = await saveAccount(id, payload, row?.version ?? 0);
+        setSaved({ payload, version });
+      } catch (e) {
+        setFailure(e instanceof Error ? e.message : '다시 시도해 주세요.');
+      } finally { setBusy(false); }
+    };
+    return <EntryLayout><article>
+      <strong>복복모아</strong>
+      <div className="bk-welcome small" aria-hidden="true"><BokStage play={-1} setPlay={()=>{}} welcome/></div>
+      <Onboarding first email={email} initial={null} busy={busy} error={failure}
+        onLogin={() => {}} onDone={finish} onSkip={() => finish(null)} />
+      <button className="guest-link" disabled={busy} onClick={async () => setFailure(await signOut() ?? '')}>로그아웃</button>
+    </article></EntryLayout>;
+  }
   return <Workspace userId={id} email={email} initial={row?.payload ?? emptyData()} version={row?.version ?? 0} />;
 }
 
 function Workspace({ initial, userId, email, version = 0 }: { initial: UserData; userId?: string; email?: string; version?: number }) {
-  const today = useMemo(todayKST, []);
+  const [today, setToday] = useState(todayKST);
+  useEffect(() => {
+    const refresh = () => {
+      if (document.hidden) return;
+      const now = todayKST();
+      setToday(previous => fmt(previous) === fmt(now) ? previous : now);
+    };
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('pageshow', refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('pageshow', refresh);
+    };
+  }, []);
   const [data, setData] = useState(initial);
   const { profile, schedules, onboarded } = data;
   const sync = useAccountSave(userId, initial, version, data);
@@ -83,10 +144,23 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   const [editing, setEditing] = useState(false);
   const modern = document.documentElement.dataset.theme === 'almanac';
   const direct = new URLSearchParams(location.search).has('tab');
-  const [landing, setLanding] = useState(modern && !direct && !userId);
-  const [guide, setGuide] = useState(() => modern && !direct && !!userId && !initial.onboarded && needsGuide());
+  const bok = !!document.documentElement.dataset.bok;
+  const [weekOpen,setWeekOpen] = useState(false);
+  const [thread, setThread] = useState<number | null>(null);
+  const unread = letterDue(!!userId, data, today);
+  const received = (data.messages ?? []).filter(m => m.date === fmt(today) && contacts[m.id]);
+  const latest = received.find(m => !m.read);
+  const anyNew = unread || !!latest;
+  const [messageDate, setMessageDate] = useState(() => {
+    const requested = new URLSearchParams(location.search).get('tab');
+    return bok && requested === 'today' ? fmt(today) : '';
+  });
+  const [landing, setLanding] = useState(modern && !direct && (bok || !userId));
+  const messagesOpen = bok && messageDate === fmt(today);
+  const splitMessages = useMedia('(min-width: 768px)');
+  const [guide, setGuide] = useState(() => !bok && modern && !direct && !!userId && !initial.onboarded && needsGuide());
   const [intro, setIntro] = useState(() => !modern && !direct && !introSeen());
-  const isCreator = email?.toLowerCase() === CREATOR_EMAIL;
+  const isCreator = !!supabase && email?.toLowerCase() === CREATOR_EMAIL;
   const [creatorOn, changeCreator] = useState(false);
   const [highlight, setHighlight] = useState(() => new Set<string>());
   const [selected, setSelected] = useState<YMD>(today);
@@ -105,6 +179,19 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
       return undefined;
     }
   }, [profile]);
+  const swatch = dailyNote(dayInfo(today), me?.yearBranch).swatch;
+  useEffect(() => {
+    if (!bok) return;
+    const style = document.documentElement.style;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    const previous = meta?.getAttribute('content');
+    style.setProperty('--lucky', swatch);
+    meta?.setAttribute('content', swatch);
+    return () => {
+      style.removeProperty('--lucky');
+      if (previous) meta?.setAttribute('content', previous);
+    };
+  }, [bok, swatch]);
   const calMe = mode === '나' ? me : undefined;
 
   // 원하면 같은 내용을 .ics로 열어 iOS 캘린더에도 넣는다
@@ -134,6 +221,7 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
     setIntro(false);
   };
   const openApp = (date = selected) => {
+    setWeekOpen(false);
     setGuide(false);
     setLanding(false);
     setLogin(false);
@@ -152,14 +240,65 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
     else setGuide(false);
   };
   const tutorial = guide && <Guide today={today} signedIn={!!userId} back={() => setGuide(false)} finish={finishGuide} />;
-  if (landing) return (
-    <>
-      <Welcome today={today} help={(date) => enter(date, true)}
-        enter={(date) => enter(date, needsGuide())}
-        login={() => { setLanding(false); if (userId) navigate('settings'); else setLogin(true); }} signedIn={!!userId} />
-      {tutorial}
-    </>
+  function openDate(date: YMD, nextField: Field, showDetail = true) {
+    setMonth({ year: date.year, month: date.month });
+    setField(nextField);
+    setMode(me ? '나' : '일반');
+    setSelected(date);
+    navigate('calendar');
+    setSheetOpen(showDetail && !sideDetail);
+  }
+  const front = landing || messagesOpen;
+  function openFront(messages: boolean) {
+    setLogin(false);
+    setEditing(false);
+    setWeekOpen(false);
+    setSheetOpen(false);
+    setGuide(false);
+    if (intro) closeIntro();
+    setMessageDate(messages ? fmt(today) : '');
+    setLanding(true);
+    window.scrollTo(0, 0);
+  }
+  function sendTopic(id: number, read = false) {
+    const item = { id, date: fmt(today), time: new Date().toLocaleTimeString('ko-KR', {
+      hour:'2-digit', minute:'2-digit', hourCycle:'h23', timeZone:'Asia/Seoul',
+    }), read };
+    setData(d => ({ ...d, messages: deliver(d.messages ?? [], item) }));
+  }
+  function readTopic(id: number) {
+    if (id === -1 && unread) setData(d => ({ ...d, lastLetterRead:fmt(today) }));
+    if (id >= 0) {
+      const mail = received.find(m => m.id === id);
+      if (!mail) sendTopic(id, true);
+      else if (!mail.read) setData(d => ({ ...d, messages:d.messages?.map(m => m.id === id ? {...m, read:true} : m) }));
+    }
+    setThread(id);
+    openFront(true);
+  }
+  function showList() { setThread(null); openFront(true); }
+  const frontPage = messagesOpen ? (
+    <div className="mail-layout">
+      {(splitMessages || thread === null) && <Inbox home={() => openFront(false)} selected={thread}/>}
+      {thread !== null ? <BokMessages key={fmt(today) + thread} today={today} me={me} schedules={schedules} openDate={openDate}
+        close={showList} details={() => navigate('home')}
+        original={() => { navigate('home'); setIntro(true); }} /> :
+        splitMessages && <section className="mail-empty">
+          <button onClick={()=>readTopic(-1)}><ContactPhoto id={-1}/>
+            <strong>기본 복찌에게 물어보기</strong>
+            <span>{unread ? '오늘의 운세 문자가 도착했어.' : '어떤 복찌에게 물어볼지 고민되면 나한테 말해 줘.'}</span></button>
+        </section>}
+    </div>
+  ) : bok && !weekOpen ? (
+    <BokHome key={fmt(today)} today={today} unread={anyNew} messages={showList}
+      me={me} signedIn={!!userId} go={navigate} week={() => setWeekOpen(true)}
+      guide={() => setGuide(true)} openDate={openDate} />
+  ) : (
+    <Welcome today={today} help={(date) => enter(date, true)}
+      enter={(date) => enter(date, needsGuide())}
+      login={() => { setLanding(false); if (userId) navigate('settings'); else setLogin(true); }} signedIn={!!userId} />
   );
+  if (landing && !bok) return <>{frontPage}{tutorial}</>;
   const entry = intro ? (
       <Intro
         today={today}
@@ -171,6 +310,7 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
         }}
         onSkip={() => {
           closeIntro();
+          if (bok && me) openDate(today, '종합', false);
           setOnboarded(true);
         }}
       />
@@ -202,6 +342,11 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   ) : null;
 
   function navigate(next: Tab) {
+    setMessageDate('');
+    setSheetOpen(false);
+    if (bok) window.scrollTo(0, 0);
+    setLanding(false);
+    setWeekOpen(false);
     if (intro) closeIntro();
     setLogin(false);
     setEditing(false);
@@ -210,9 +355,10 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   }
 
   // 날짜 상세 칸이 화면에 있으면 거기에, 없으면 아래 시트로 연다
-  const detailShown = !entry && ((tab === 'calendar' && sideDetail) || (tab === 'home' && desktop));
+  const detailShown = front ? desktop : !entry && ((tab === 'calendar' && sideDetail) || (tab === 'home' && desktop));
   const select = (d: YMD, open = true) => {
     setSelected(d);
+    if (front && sideDetail && !desktop && open) { navigate('calendar'); return; }
     if (open && !detailShown) setSheetOpen(true);
   };
   const calendar = (
@@ -224,15 +370,26 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   const detail = <DayDetail signedIn={!!userId} key={fmt(selected)} date={selected} me={calMe} field={field} schedules={schedules} onAdd={addSchedule} onExport={exportSchedule} />;
 
   return (
-    <>
-      <nav className="nav" aria-label="메뉴">
+    <MailContext.Provider value={{ thread:thread ?? -1, list:received, unread, open:readTopic, request:sendTopic, showList }}>
+      {bok ? <nav className="bok-tabs" aria-label="메뉴">
+        <button type="button" data-unread={anyNew || undefined} aria-label={anyNew ? '오늘, 새 메시지' : '오늘 메시지'} aria-current={messagesOpen || intro ? 'page' : undefined} onClick={showList}>
+          <BokIcon name="envelope" />오늘
+        </button>
+        {TABS.map(([id, label, icon]) => (
+          <button key={id} type="button"
+            aria-current={!messagesOpen && !intro && (landing ? id === 'home' : id === tab) ? 'page' : undefined}
+            onClick={() => id === 'home' ? openFront(false) : navigate(id)}>
+            <BokIcon name={icon} />{label}
+          </button>
+        ))}
+      </nav> : <nav className="nav" aria-label="메뉴">
         <span className="logo">{desktop ? '복복모아' : '복복'}</span>
         {!modern && <button type="button" onClick={() => { setLogin(false); setEditing(false); setIntro(true); }}>
           <PixelIcon name="envelope" size={2} className="nav-icon" />
           오늘
         </button>}
         {TABS.map(([id, label, icon]) => (
-          <button key={id} type="button" aria-current={!entry && tab === id ? 'page' : undefined} onClick={() => navigate(id)}>
+          <button key={id} type="button" aria-current={!front && !entry && tab === id ? 'page' : undefined} onClick={() => navigate(id)}>
             <PixelIcon name={icon} size={2} className="nav-icon" />
             {label}
           </button>
@@ -240,11 +397,19 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
         <span className="today-label">
           {today.month}월 {today.day}일 {WEEKDAYS[weekdayOf(today)]}요일
         </span>
-      </nav>
-      <main className="app">
+      </nav>}
+      {front && <>
+        {sync.error && <div className="sync-error" role="alert">저장되지 않았어요. {sync.error} <button className="mini-btn" onClick={sync.retry}>다시 저장</button></div>}
+        {weekOpen ? frontPage : <div className="bok-front">
+          {frontPage}
+          {!messagesOpen && sideDetail && <Sheet className="front-month">{calendar}</Sheet>}
+          {!messagesOpen && desktop && <Sheet className="front-detail">{detail}</Sheet>}
+        </div>}
+      </>}
+      <main className="app" hidden={front}>
         {modern ? (
           <div className="app-heading">
-            <button className="brand" onClick={() => { setLanding(true); setEditing(false); setLogin(false); }}>복복모아</button>
+            <button className="brand" onClick={() => openFront(false)}>복복모아</button>
             <button onClick={() => setGuide(true)}>사용 방법</button>
             {!userId && !login && !editing && tab !== 'settings' && <button onClick={() => setLogin(true)}>로그인</button>}
           </div>
@@ -259,31 +424,24 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
             {sideDetail && <Sheet>{calendar}</Sheet>}
           </div>
         )}
-        {!entry && tab === 'home' && (
+        {!front && !entry && tab === 'home' && (
           <div className="columns cols-home">
             <Today today={today} me={me} schedules={schedules} onOpenSettings={() => setEditing(true)}
-              openDate={modern ? (date, nextField) => {
-                setMonth({ year: date.year, month: date.month });
-                setField(nextField);
-                setMode(me ? '나' : '일반');
-                setSelected(date);
-                navigate('calendar');
-                setSheetOpen(!sideDetail);
-              } : undefined} />
+              openDate={modern ? openDate : undefined} />
             <Sheet className="wide-only">{calendar}</Sheet>
             <Sheet className="desktop-only">{detail}</Sheet>
           </div>
         )}
-        {!entry && tab === 'calendar' && (
+        {!front && !entry && tab === 'calendar' && (
           <div className="columns cols-calendar">
             <Sheet>{calendar}</Sheet>
             <Sheet className="wide-only">{detail}</Sheet>
           </div>
         )}
         {/* 다른 탭에 다녀와도 찾은 결과가 남도록 좋은 날 찾기는 숨기기만 한다 */}
-        <Finder signedIn={!!userId} hidden={!!entry || tab !== 'finder'} today={today} me={me} schedules={schedules} onHighlight={setHighlight} onSave={addSchedule} onExport={exportSchedule} />
-        {!entry && tab === 'settings' && (
-          <Settings
+        <Finder openDate={openDate} signedIn={!!userId} hidden={front || !!entry || tab !== 'finder'} today={today} me={me} schedules={schedules} onHighlight={setHighlight} onSave={addSchedule} onExport={exportSchedule} />
+        {!front && !entry && tab === 'settings' && (
+          <Settings saving={sync.busy}
             profile={profile}
             me={me}
             schedules={schedules}
@@ -315,6 +473,6 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
           {detail}
         </BottomSheet>
       )}
-    </>
+    </MailContext.Provider>
   );
 }

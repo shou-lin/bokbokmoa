@@ -1,0 +1,25 @@
+@font-face {
+  font-family: 'Bok Letter';
+  src: local('KyoboHandwriting2025lyb'), url('../assets/fonts/KyoboHandwriting2025lyb.otf') format('opentype');
+  font-display: swap;
+}
+html[data-bok] {
+  --tab-height: calc(75px + var(--safe-bottom));
+  --letter-hand: 'Bok Letter', 'Gaegu', 'Gamja Flower', cursive;
+  scroll-padding-bottom: var(--tab-height);
+}
+html[data-bok] .app[hidden] { display:none; }
+html[data-bok] .app { padding: calc(var(--safe-top) + 8px) 12px calc(var(--tab-height) + 8px); }
+html[data-bok] .app .intro-sky:not(.small) { display: grid; }
+html[data-bok] .app .intro-phone:has(.intro-msg,.intro-row) .intro-bar { display: flex; }
+html[data-bok] .intro-msg .intro-text { font: 400 22px/28px var(--letter-hand); }
+@media (min-width:1400px) {
+  html[data-bok] .app { padding: 76px 32px calc(var(--tab-height) + 14px); }
+}
+.bk-home, html[data-bok] .welcome { padding-bottom: var(--tab-height); }
+.bk-home article { min-height: calc(100svh - var(--tab-height)); }
+.bk-home .bk-stage { width: min(100%, clamp(196px, calc(100svh - var(--tab-height) - 382px), 490px)); }
+.bk-home .bk-body { padding-bottom: 8px; }
+@media(max-height:750px) {
+  .bk-home .bk-stage { width: min(100%,clamp(156px, calc(100svh - var(--tab-height) - 337px), 390px)); }
+}

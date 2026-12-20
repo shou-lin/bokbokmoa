@@ -107,7 +107,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
     <div className="segmented" role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o} type="button" aria-pressed={o === value} onClick={() => onChange(o)}>
-          {o}
+          {label === '일 종류' && o === '기타' ? '일상' : o}
         </button>
       ))}
     </div>

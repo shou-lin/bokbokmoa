@@ -1,0 +1,100 @@
+html[data-theme='almanac'][data-bok] {
+  --paper:#f5f0ed;--ink:#392c23;--seal:#983e32;--sub:#685e59;--line-color:#ddd2cb;--font-hand:var(--font-ui);
+  --px-lav:#fff;--px-lav2:#f1eae6;--px-sky:#dceee7;--px-red:#a2392d;
+}
+.bk-home {display:grid;place-items:center;min-height:100svh;background:#e3dbd7;color:#392c23;font-family:var(--font-ui);letter-spacing:-.035em;word-break:keep-all}
+.bk-home article {background:#eee8e6;width:min(100%,490px);display:flex;flex-direction:column;min-height:100svh;position:relative;isolation:isolate}
+.bk-home header {display:flex;align-items:center;gap:12px;padding:max(env(safe-area-inset-top),12px) 24px 0;z-index:1}
+.bk-home header strong {margin-right:auto;font-size:22px;letter-spacing:-.065em}
+.bk-home header button,.bk-close {background:none;color:inherit;border:0;font:600 15px var(--font-ui);min-height:44px;padding:0 5px}
+.bk-envelope {display:grid;place-items:center;min-width:44px}
+.bk-stage {position:relative;width:min(100%,max(240px,54svh));aspect-ratio:1;margin:auto auto -28px;overflow:hidden}
+.bk-body {position:relative;isolation:isolate;background:#fdfdfd;flex:1 0 auto;padding:24px 7% max(11px,env(safe-area-inset-bottom));text-align:center}
+.bk-body:before {content:'';position:absolute;background:#fdfdfd;inset:-32px 0 auto;height:34px;clip-path:ellipse(61% 100% at 50% 100%);z-index:-1}
+.bk-home h1 {margin:0;font:750 clamp(23px,3.1svh,30px)/1.41 var(--font-ui);letter-spacing:-.055em;color:#201d1c}
+.bk-body p {margin:16px 0 26px;color:#665d59;font:500 15px/1.5 var(--font-ui)}
+.bk-body>button,.bk-home article>dialog>button:not(.bk-close,.bj-trigger) {display:block;width:100%;background:white;color:#392c23;border:1.6px solid #392c23;border-radius:40px;font:700 17px/1.4 var(--font-ui);min-height:54px;margin:11px 0;padding:8px}
+.bk-body>button.primary {background:#392c23;color:white}
+.bk-body>button.calendar-link {font-size:15px;min-height:44px;border:none;margin:0;color:#80372a;background:transparent}
+.bk-home button:not(.bk-pouch):active {transform:scale(.98)}
+.bk-home article>dialog {position:fixed;width:min(89%,384px);max-height:90svh;margin:auto;padding:24px;border:none;border-radius:22px;color:#392c23;background:#fff}
+.bk-home dialog::backdrop {background:#23150e75}
+.bk-close {float:right}
+.bk-home article>dialog>h2 {margin:6px 0 24px;font-size:23px}
+.bk-home article>dialog>p {font:500 18px/1.85 var(--font-ui)}
+.bk-fields {display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0}
+.bk-fields button {display:grid;border:1px solid var(--line-color);background:var(--paper);border-radius:14px;color:inherit;font:500 13px/1.6 var(--font-ui);padding:8px 0}
+.bk-fields strong {font-size:19px}
+@media(max-height:750px){.bk-body{padding-top:10px}.bk-body p{margin:9px 0 16px}.bk-body>button{min-height:46px;margin:8px 0}.bk-stage{max-width:50svh}}
+@media(prefers-reduced-motion:reduce){.bk-home .bk-pouch{transition:none}}
+
+@media(max-width:380px) {
+  html[data-bok] .calendar-panel .cal-head {flex-wrap:wrap;gap:4px}
+  html[data-bok] .calendar-panel .cal-head button {min-width:36px;margin-left:3px}
+}
+html[data-bok] .bk-home button:focus-visible {outline:3px solid #39685d;outline-offset:3px}
+
+/* 첫 인사와 첫 프로필은 같은 배경과 곡선을 쓴다. */
+html[data-bok] .bk-entry {
+  --panel: #fdfdfd;
+  display: grid;
+  min-height: 100svh;
+  justify-items: center;
+  background: #e3dbd7;
+  color: var(--ink);
+  font: 500 16px/1.55 var(--font-ui);
+  text-align: center;
+  word-break: keep-all;
+  letter-spacing: -.035em;
+
+  & article { background: var(--panel); width: min(100%, 490px); position: relative; }
+  & strong { display: block; position: absolute; z-index: 1; width: 100%; top: max(15px,env(safe-area-inset-top)); font-size: 18px; }
+  & .bk-welcome {
+    height: clamp(202px, 33svh, 315px);
+    background: #eee8e6;
+    background-clip: content-box;
+    position: relative;
+    border-top: max(50px,calc(40px + env(safe-area-inset-top))) solid #eee8e6;
+    box-sizing: content-box;
+    margin-bottom: -14px;
+    clip-path: inset(0 0 0 0);
+  }
+  & .bk-welcome .bk-stage { height: 100%; width:auto; max-width:100%; max-height:none; aspect-ratio: 1; margin: auto; }
+  & .bk-welcome.small { height: clamp(145px,22svh,215px); }
+  & :is(form,.sheet) { position: relative; background: var(--panel); margin: 0; padding: 16px 7% 8px; border: 0; box-shadow: none; }
+  & :is(form,.sheet)::before {
+    content: ''; position: absolute; background: var(--panel); inset: -28px 0 auto; height: 30px;
+    clip-path: ellipse(61% 100% at 50% 100%);
+  }
+  & .h-display { font: 750 25px/1.4 var(--font-ui); margin: 0 0 8px; letter-spacing: -.05em; }
+  & .bk-purpose { margin: 8px 0 14px; }
+  & :is(.h-body,.ui-caption) { font: 500 14px/1.55 var(--font-ui); color: var(--sub); margin: 10px 0; }
+  & .ui-caption:empty { display: none; }
+  & :is(.h-note,[role=status]) { color: var(--seal); }
+  & .group { background: #f5f0ed; border: none; border-radius: 16px; box-shadow: none; margin: 18px 0; }
+  & .row { min-height: 56px; font: 500 15px var(--font-ui); text-align: left; gap: 8px; padding: 0 14px; }
+  & .row input:is([type=email],[type=password],[type=date],[type=time]) {
+    min-width: 0; border: 0; border-radius: 6px; color: var(--ink); font: 500 16px var(--font-ui); padding: 6px 2px;
+  }
+  & .btn { width: 100%; min-height: 54px; border-radius: 40px; box-shadow: none; margin: 6px 0; font: 700 16px var(--font-ui); border: 1.6px solid var(--ink); }
+  & .btn.primary { background: var(--ink); color: white; }
+  & .btn.secondary { background: white; color: var(--ink); }
+  & .guest-link { color: var(--seal); font: 600 15px var(--font-ui); background: none; border: none; min-height: 48px; margin-bottom: env(safe-area-inset-bottom); }
+  & button:disabled { opacity: .55; }
+}
+
+.bk-body p.day-label { margin: 2px 0 10px; font-size: 14px; }
+.bk-body > button.peek-letter { background: transparent; border: 0; min-height: 44px; font-size: 15px; font-weight: 550; color: #854435; margin: 3px 0 15px; }
+.peek-letter i, .daily-lucky i { display: inline-block; width: 13px; height: 13px; border-radius: 50%; vertical-align: -1px; margin: 0 4px; box-shadow: inset 0 0 0 1px #392c231a; }
+html[data-bok] .daily-note { margin: 16px 0 12px; padding: 16px 18px 10px; font: 500 15px/1.6 var(--font-ui); color: var(--ink); word-break: keep-all; background: #f5eee8; border-radius: 16px; }
+.daily-note label { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--seal); }
+.daily-note select { font: inherit; border-radius: 18px; border: 1px solid #dfd2c8; background-color: #fffdf9; color: var(--ink); padding: 6px; max-width: 60%; }
+.daily-note strong { display: block; font-size: 19px; letter-spacing: -.045em; margin-top: 12px; }
+.daily-note p { margin: 6px 0 12px; }
+.daily-lucky { font-size: 14px; }
+.daily-note details { border-top: 1px solid #e3d6ce; margin-top: 12px; font-size: 14px; color: #63554b; }
+.daily-note summary { cursor: pointer; padding: 10px 0 4px; }
+@media (max-height: 750px) {
+  .bk-body > button.peek-letter { margin: 0 0 6px; }
+  .bk-body p.day-label { margin-bottom: 5px; }
+}

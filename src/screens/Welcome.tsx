@@ -70,7 +70,7 @@ export function Welcome({ today, enter, login, help, signedIn }: { signedIn: boo
       <section className="welcome-main">
         <div className="welcome-copy">
           <h1>나에게 좋은 날,<br />달력에 <em>동그라미.</em></h1>
-          <p>이사나 계약, 언제가 좋을까요?<br />여러 나라의 길일과 내 사주를 함께 보고<br />기한 안에서 좋은 날을 골라보세요.</p>
+          <p>이번 주에 친구를 만난다면 언제가 좋을까요?<br />여러 나라의 길일과 내 사주를 함께 보고<br />기한 안에서 좋은 날을 골라보세요.</p>
           <button className="start" onClick={() => enter(day.info.date)}>{index === 0 ? '운세 달력 시작하기' : `${day.info.date.month}월 ${day.info.date.day}일 달력에서 보기`} <span aria-hidden="true">→</span></button>
           {!signedIn && <small>로그인 없이도 볼 수 있어요.</small>}
         </div>
@@ -91,7 +91,7 @@ export function Welcome({ today, enter, login, help, signedIn }: { signedIn: boo
 
 const steps = [
   ['오늘의 점수를 읽어요', '홈에서 오늘의 점수와 함께', '어떤 기준이 영향을 줬는지 확인해요.'],
-  ['이사라면 이동 점수를 봐요', '종합점수가 높은 날과 다를 수 있어요.', '달력에서 이동을 눌러 날짜를 비교해요.'],
+  ['나들이 갈 날을 골라 봐요', '종합점수가 높은 날과 다를 수 있어요.', '달력에서 이동을 눌러 날짜를 비교해요.'],
   ['좋은 날을 일정에 담아요', '좋은 날에서 기한을 정하고 일정을 추가해요.', '다른 기기에서도 보려면 먼저 로그인하세요.'],
 ];
 
@@ -159,7 +159,7 @@ export function Guide({ today, signedIn, back, finish }: GuideProps) {
                   <span key={s.id}>{SOURCES[s.id].label} {s.scores.종합}</span>)}</div>
                 <small>각 점수의 평균을 반올림했어요.</small>
               </> : step === 1 ? <>
-                <b>{today.month}월{days[6].info.date.month !== today.month && ' ~ ' + days[6].info.date.month + '월'} · 이사에 쓰는 이동 점수</b>
+                <b>{today.month}월{days[6].info.date.month !== today.month && ' ~ ' + days[6].info.date.month + '월'} · 나들이에 참고할 이동 점수</b>
                 <div className="week">{days.map(d =>
                   <span key={fmt(d.info.date)} className={best === d ? 'best' : ''}>
                     {best === d && <span className="sr-only">추천일 </span>}
@@ -168,7 +168,7 @@ export function Guide({ today, signedIn, back, finish }: GuideProps) {
               </> : <>
                 <b>일정 예시</b>
                 <strong className="guide-date">{when(date)} {WEEKDAYS[best.info.weekday]}요일</strong>
-                <strong className="guide-event">새집 이사</strong>
+                <strong className="guide-event">친구와 나들이</strong>
                 <b>이동 {best.average.이동}점 · 종합 {best.average.종합}점</b>
               </>}
             </section>

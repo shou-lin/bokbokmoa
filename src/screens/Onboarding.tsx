@@ -1,8 +1,9 @@
+import { localOnly } from '../account';
 import { useState } from 'react';
 import { type Profile, sajuOf, ZODIAC } from '../fortune/personal';
 import { Segmented, Sheet } from '../ui';
 
-export function Onboarding({ initial, email, onLogin, onDone, onSkip }: { email?: string; onLogin: () => void; initial: Profile | null; onDone: (p: Profile) => void; onSkip: () => void }) {
+export function Onboarding({ initial, email, onLogin, onDone, onSkip, first, busy, error }: { first?: boolean; busy?: boolean; error?: string; email?: string; onLogin: () => void; initial: Profile | null; onDone: (p: Profile) => void; onSkip: () => void }) {
   const [calendar, setCalendar] = useState<'양력' | '음력'>(initial?.calendar === 'lunar' ? '음력' : '양력');
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? '');
   const [isLeapMonth, setLeap] = useState(initial?.isLeapMonth ?? false);
@@ -25,6 +26,7 @@ export function Onboarding({ initial, email, onLogin, onDone, onSkip }: { email?
 
   return (
     <Sheet>
+      <fieldset disabled={busy} style={{ margin: 0, padding: 0, border: 0, minWidth: 0 }}>
       <h1 className="h-display">{initial ? '내 정보 고치기' : '생년월일을 알려 주세요'}</h1>
       <p className="h-body">생년월일시를 알려주면 나에게 맞춘 운세 달력을 만들어 드려요</p>
       <Segmented label="날짜 기준" options={['양력', '음력'] as const} value={calendar} onChange={setCalendar} />
@@ -51,14 +53,16 @@ export function Onboarding({ initial, email, onLogin, onDone, onSkip }: { email?
         )}
       </div>
       <p className="h-body">{preview ? `→ ${preview}` : ' '}</p>
-      <p className="ui-caption">{email ? '입력한 생년월일시는 로그인한 계정에 저장돼요.' : '비회원 정보는 새로고침하면 사라져요. 계속 쓰려면 먼저 로그인해 주세요.'}</p>
+      <p className="ui-caption">{email ? localOnly ? '이 브라우저의 내 계정에만 저장돼요.' : '입력한 생년월일시는 로그인한 계정에 저장돼요.' : '비회원 정보는 새로고침하면 사라져요. 계속 쓰려면 먼저 로그인해 주세요.'}</p>
+      {error && <p className="h-note" role="alert">저장하지 못했어요. {error}</p>}
       {!email && <button type="button" className="btn secondary" onClick={onLogin}>로그인 · 회원가입</button>}
       <button className="btn primary" type="button" disabled={!valid || preview.startsWith('없는')} onClick={() => onDone(profile)}>
-        {initial ? '저장하기' : '이대로 시작하기'}
+        {busy ? '저장 중…' : first ? '내 정보 저장하고 시작하기' : initial ? '저장하기' : '이대로 시작하기'}
       </button>
       <button className="btn secondary" type="button" onClick={onSkip}>
-        {initial ? '취소' : '건너뛰고 일반 달력 보기'}
+        {first ? '나중에 입력하기' : initial ? '취소' : '건너뛰고 일반 달력 보기'}
       </button>
+      </fieldset>
     </Sheet>
   );
 }

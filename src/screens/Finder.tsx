@@ -1,19 +1,21 @@
 import { useMemo, useState } from 'react';
 import { addDays, fmt, type YMD, WEEKDAYS } from '../fortune/date';
-import { fieldScore, KINDS, KIND_FIELDS, maxDeadline, quickDeadline, RANGES, rankDays, searchDays, type Range } from '../fortune/finder';
+import { fieldScore, KINDS, KIND_FIELDS, maxDeadline, quickDeadline, RANGES, planDates, searchDays, type Range, type WeekdayAnswer, type WeekendChoice } from '../fortune/finder';
 import type { Saju } from '../fortune/personal';
-import { type DayResult, scoreRange } from '../fortune/score';
+import { type DayResult, type Field, scoreRange } from '../fortune/score';
 import type { Kind, Schedule } from '../storage';
 import { PixelIcon } from '../pixel';
 import { josa, leadRule, GuestScheduleNote, SavedNote, ScoreLine, Segmented, Sheet, shortName } from '../ui';
 
 const label = (d: DayResult) => `${d.info.date.month}/${d.info.date.day} ${WEEKDAYS[d.info.weekday]}`;
 
-export function Finder({ hidden, today, me, schedules, signedIn, onHighlight, onSave, onExport }: { hidden: boolean; today: YMD; me?: Saju; schedules: Schedule[]; signedIn: boolean; onHighlight: (dates: Set<string>) => void; onSave: (s: Omit<Schedule, 'id' | 'createdAt'>) => Schedule; onExport: (s: Schedule) => void }) {
-  const [kind, setKind] = useState<Kind>('이사');
+export function Finder({ openDate, hidden, today, me, schedules, signedIn, onHighlight, onSave, onExport }: { openDate: (date: YMD, field: Field, showDetail?: boolean) => void; hidden: boolean; today: YMD; me?: Saju; schedules: Schedule[]; signedIn: boolean; onHighlight: (dates: Set<string>) => void; onSave: (s: Omit<Schedule, 'id' | 'createdAt'>) => Schedule; onExport: (s: Schedule) => void }) {
+  const [kind, setKind] = useState<Kind>('기타');
   const [range, setRange] = useState<Range | ''>('이번 달');
   const [deadline, setDeadline] = useState(() => quickDeadline(today, '이번 달'));
-  const [weekendOnly, setWeekendOnly] = useState(false);
+  const [weekend, setWeekend] = useState<WeekendChoice>('무관');
+  const [consent, setConsent] = useState<WeekdayAnswer>('pending');
+  const [excluded, setExcluded] = useState<string[]>([]);
   const [shown, setShown] = useState(false);
   const [pick, setPick] = useState<string | null>(null);
   const [title, setTitle] = useState('');
@@ -24,10 +26,19 @@ export function Finder({ hidden, today, me, schedules, signedIn, onHighlight, on
   const max = maxDeadline(today);
   const n = searchDays(today, deadline);
   const end = addDays(today, Math.max(0, n - 1));
-  const days = useMemo(() => scoreRange(today, n, me)
-    .filter((d) => !weekendOnly || d.info.weekday === 0 || d.info.weekday === 6), [today, n, me, weekendOnly]);
-  const { top, avoid, avg } = useMemo(() => rankDays(days, fields), [days, fields]);
+  const rangeDays = useMemo(() => scoreRange(today, n, me), [today, n, me]);
+  const { days, top, avoid, avg, ask } = useMemo(
+    () => planDates(rangeDays, fields, weekend, excluded, consent),
+    [rangeDays, fields, weekend, excluded, consent],
+  );
+  function answerWeekdays(next: WeekdayAnswer) {
+    setConsent(next);
+    const updated = planDates(rangeDays, fields, weekend, excluded, next);
+    onHighlight(new Set(updated.days.map(d => fmt(d.info.date))));
+    setPick(null);
+  }
   function resetResults() {
+    setConsent('pending');
     setShown(false);
     setPick(null);
     setSavedId(null);
@@ -41,10 +52,11 @@ export function Finder({ hidden, today, me, schedules, signedIn, onHighlight, on
     <div className="columns cols-finder" hidden={hidden} data-shown={shown || undefined}>
       <h1 className="sr-only">좋은 날 찾기</h1>
       <Sheet className="p-cond">
+        <button type="button" className="btn secondary" onClick={()=>openDate(today, fields[0], false)}>달력에서 직접 고르기</button>
         <h2 className="h-display">어떤 일이 있나요?</h2>
         <Segmented label="일 종류" options={KINDS} value={kind} onChange={(next) => { resetResults(); setKind(next); }} />
-        <p className="h-note">{kind === '기타' ? '고백·여행·시험 등은 종합 점수로 골라요' : `${kind.replace('/', '·')}${josa(kind, '은', '는')} ${fields.join('·')} 점수로 골라요`}</p>
-        <h2 className="h-display">언제까지 해야 하나요?</h2>
+        <p className="h-note">{kind === '기타' ? '약속·여행·시험 등 일상 일정은 종합 점수로 골라요' : `${kind.replace('/', '·')}${josa(kind, '은', '는')} ${fields.join('·')} 점수로 골라요`}</p>
+        <h2 className="h-display">언제까지 찾아볼까요?</h2>
         <Segmented label="기한" options={RANGES} value={range} onChange={(next) => {
           if (!next) return;
           resetResults();
@@ -63,10 +75,22 @@ export function Finder({ hidden, today, me, schedules, signedIn, onHighlight, on
               onChange={(e) => { resetResults(); setRange(''); setDeadline(e.target.value); }} />
           </label>
           <label className="row">
-            <span className="grow">주말만 보기</span>
-            <input className="toggle" type="checkbox" checked={weekendOnly} onChange={(e) => { resetResults(); setWeekendOnly(e.target.checked); }} />
+            <span className="grow">제외일 추가</span>
+            <input type="date" min={fmt(today)} max={deadline} disabled={!n}
+              onChange={e => {
+                const value = e.currentTarget.value;
+                if (!value || !e.currentTarget.validity.valid) return;
+                resetResults();
+                setExcluded(list => [...new Set([...list, value])].sort());
+                e.currentTarget.value = '';
+              }} />
           </label>
+          {excluded.map(value => <button key={value} className="mini-btn" type="button"
+            onClick={()=>{resetResults();setExcluded(list=>list.filter(d=>d!==value));}}>{value} 제외 취소 ×</button>)}
         </div>
+        <Segmented label="주말 조건" options={['무관','주말 선호','주말만'] as const} value={weekend}
+          onChange={v=>{resetResults();setWeekend(v)}}/>
+        <p className="h-note">주말 선호는 후보가 적을 때 평일도 확인할지 물어봐요. 주말만 보기는 평일을 제외해요.</p>
         <button
           className="btn primary"
           type="button"
@@ -92,10 +116,16 @@ export function Finder({ hidden, today, me, schedules, signedIn, onHighlight, on
           <>
             <h2 className="h-display">{kind === '기타' ? '좋은 날' : `${kind}하기 좋은 날`.replace('개업/투자하기', '개업·투자하기')}</h2>
             <p className="h-note">
-              {today.month}월 {today.day}일 ~ {end.month}월 {end.day}일 · {fields.join('·')} 점수 기준{weekendOnly ? ' · 주말만' : ''}
+              {today.month}월 {today.day}일 ~ {end.month}월 {end.day}일 · {fields.join('·')} 점수 기준{weekend !== '무관' ? (consent === 'accept' ? ' · 평일 포함' : ' · 주말만') : ''}
             </p>
+            {ask && <div className="group">
+              <p className="h-body">주말 후보가 {top.length}개예요. 제외일은 그대로 두고 평일도 찾아볼까요?</p>
+              <button className="btn secondary" onClick={()=>answerWeekdays('accept')}>평일도 찾아줘</button>
+              <button className="mini-btn" onClick={()=>answerWeekdays('decline')}>주말만 유지</button>
+            </div>}
             {top.length === 0 && <p className="h-body">조건에 맞는 날이 없어요. 기한을 늘려 보세요.</p>}
             {top.length > 0 && <p className="h-note">이 기간 평균 {avg}점</p>}
+            {top[0] && <button type="button" className="mini-btn" onClick={()=>openDate(top[0].info.date, fields[0], false)}>달력에 검색일 표시하기</button>}
             {top.map((d, i) => {
               const lr = reason(d, 1);
               const key = fmt(d.info.date);
@@ -109,7 +139,8 @@ export function Finder({ hidden, today, me, schedules, signedIn, onHighlight, on
                       {diff === 0 ? '평균 수준' : `평균보다 ${Math.abs(diff)}점 ${diff > 0 ? '높음' : '낮음'}`}
                     </span>
                   </button>
-                  {pick === key && (
+                  {pick === key && <button type="button" className="mini-btn" onClick={()=>openDate(d.info.date,fields[0])}>달력에서 근거 보기</button>}
+              {pick === key && (
                     <form
                       onSubmit={(e) => {
                         e.preventDefault();
@@ -122,7 +153,7 @@ export function Finder({ hidden, today, me, schedules, signedIn, onHighlight, on
                       <div className="group">
                         <label className="row">
                           <span className="grow">{key.slice(5).replace('-', '/')} 일정 이름</span>
-                          <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 새집 이사" style={{ font: 'inherit', border: 0, textAlign: 'right', minWidth: 0 }} />
+                          <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 주말 나들이" style={{ font: 'inherit', border: 0, textAlign: 'right', minWidth: 0 }} />
                         </label>
                       </div>
                       {!signedIn && <GuestScheduleNote />}

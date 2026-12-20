@@ -1,3 +1,4 @@
+import { Daily } from './Daily';
 import { useState } from 'react';
 import { fmt, type YMD, WEEKDAYS } from '../fortune/date';
 import type { Saju } from '../fortune/personal';
@@ -26,6 +27,7 @@ export function DayDetail({ date, me, field, schedules, signedIn, onAdd, onExpor
         {day.info.lunar.month}월 {day.info.lunar.day}일 · 일진 {day.info.dayStem}
         {day.info.dayBranch} · {field} 평균 {day.average[field]}점
       </p>
+      {field === '종합' && document.documentElement.dataset.bok && <Daily key={me?.yearBranch ?? 'general'} info={day.info} branch={me?.yearBranch} />}
       <SourceLines day={day} field={field} />
       {day.alerts.map((a) => (
         <p key={a.name} className="caution-note">
@@ -34,7 +36,7 @@ export function DayDetail({ date, me, field, schedules, signedIn, onAdd, onExpor
       ))}
       {day.conflicts.length > 0 && (
         <div className="stickies">
-          <Sticky tone="blue" title="규칙이 엇갈리는 날" detail={explainConflict(day.sources.flatMap((s) => s.rules), day.conflicts[0])} />
+          <Sticky tone="blue" title="규칙이 엇갈리는 날" detail={explainConflict(day.sources.flatMap((s) => s.rules), day.conflicts.includes(field) ? field : day.conflicts[0])} />
         </div>
       )}
       <div className="stickies">
@@ -61,7 +63,7 @@ export function DayDetail({ date, me, field, schedules, signedIn, onAdd, onExpor
           <div className="group">
             <label className="row">
               <span className="grow">일정 이름</span>
-              <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 새집 이사" style={{ font: 'inherit', border: 0, textAlign: 'right', minWidth: 0 }} />
+              <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 친구와 점심" style={{ font: 'inherit', border: 0, textAlign: 'right', minWidth: 0 }} />
             </label>
           </div>
           {!signedIn && <GuestScheduleNote />}

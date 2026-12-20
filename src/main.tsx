@@ -5,10 +5,15 @@ import './styles.css';
 import './designs.css';
 import './phone.css';
 import './almanac.css';
+import './screens/bok-navigation.css';
+import './screens/bok-theme.css';
+import './screens/inbox.css';
+import './screens/bok-typography.css';
 
 // 새 운세 달력과 폴더폰 버전은 반응형 창 구조를 공유한다.
-const design = new URLSearchParams(location.search).get('design') ?? 'almanac';
-if (design === 'almanac') {
+const design = new URLSearchParams(location.search).get('design') ?? 'bok';
+if (design === 'bok') document.documentElement.dataset.bok = 'true';
+if (design === 'almanac' || design === 'bok') {
   document.documentElement.dataset.theme = 'almanac';
   document.documentElement.dataset.design = 'phone';
 } else if (design !== 'notepad') document.documentElement.dataset.design = design;

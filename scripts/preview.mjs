@@ -2,12 +2,15 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 const read = (name) => readFileSync('dist/' + name, 'utf8');
 const app = read('index.html')
+  .replace(/href="\/(bokjji-\d+\.png)"/g, (_, name) => 'href="data:image/png;base64,' + readFileSync('dist/' + name).toString('base64') + '"')
   .replace(/<link [^>]*href="\/(?!assets)[^>]+>/g, '')
-  .replace(/<link [^>]*href="\/(assets\/[^"]+.css)"[^>]*>/, (_, path) => '<style>' + read(path) + '</style>')
+  .replace(/<link [^>]*href="\/(assets\/[^"]+.css)"[^>]*>/, (_, path) => '<style>' + read(path)
+    .replace(/\/assets\/[\w-]+\.(otf|ttf)/g, (src, ext) => 'data:font/' + ext + ';base64,' + readFileSync('dist' + src).toString('base64')) + '</style>')
   .replace(/<script type="module"[^>]*src="\/(assets\/[^"]+.js)"[^>]*><\/script>/,
     (_, path) => '<script type="module">' + read(path)
       .replace(/\/assets\/[\w-]+\.png/g, src => 'data:image/png;base64,' + readFileSync('dist' + src).toString('base64'))
       .replaceAll('</script', '<\\/script') + '</script>');
+writeFileSync('dist/복복모아-통합미리보기.html', app);
 const preview = read('devices.html').replace('src="./index.html"', () =>
   'srcdoc="' + app.replaceAll('&','&amp;').replaceAll('"','&quot;') + '"');
 writeFileSync('dist/복복모아-미리보기.html', preview);
@@ -16,6 +19,7 @@ writeFileSync('dist/복복모아-미리보기.html', preview);
 const chat = app.replace('</body>', `<script>
 const ready = new MutationObserver(() => {
   const trigger = document.querySelector('.bj-trigger');
+  if (trigger?.closest('dialog:not([open])')) trigger.closest('dialog').showModal();
   if (trigger) {
     ready.disconnect();
     trigger.click();

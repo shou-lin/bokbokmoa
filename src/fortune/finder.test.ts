@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fmt, parseYMD } from './date';
-import { fieldScore, KIND_FIELDS, maxDeadline, quickDeadline, rankDays, searchDays } from './finder';
+import { planDates, fieldScore, KIND_FIELDS, maxDeadline, quickDeadline, rankDays, searchDays } from './finder';
 import { sajuOf } from './personal';
 import { scoreRange } from './score';
 
@@ -78,5 +78,30 @@ describe('좋은 날 순위', () => {
       expect(top).toEqual([]);
       expect(avoid).toEqual(clash);
     }
+  });
+});
+
+describe('복찌의 검색 조건 확인', () => {
+  const input = scoreRange(parseYMD('2026-12-18'), 7);
+  const blocked = ['2026-12-20'];
+  it('주말 선호 시 평일 포함 여부를 묻고 동의 전에는 19일만 보여준다', () => {
+    const result = planDates(input, KIND_FIELDS.이사, '주말 선호', blocked, 'pending');
+    expect(result.ask).toBe(true);
+    expect(result.top.map(r=>fmt(r.info.date))).toEqual(['2026-12-19']);
+  });
+  it('거절하면 원래 후보를 유지한다', () => {
+    const result = planDates(input, KIND_FIELDS.이사, '주말 선호', blocked, 'decline');
+    expect(result.ask).toBe(false);
+    expect(result.days.map(r=>fmt(r.info.date))).toEqual(['2026-12-19']);
+  });
+  it('동의해도 제외일은 후보와 비교 날짜에서 제외한다', () => {
+    const result = planDates(input, KIND_FIELDS.이사, '주말 선호', blocked, 'accept');
+    expect(result.days.map(r=>r.info.date.day)).toEqual([18,19,21,22,23,24]);
+    expect(result.top).toHaveLength(3);
+  });
+  it('주말 필수일 때는 평일이 들어오지 않는다', () => {
+    const result = planDates(input, KIND_FIELDS.이사, '주말만', blocked, 'accept');
+    expect(result.days.map(r=>r.info.date.day)).toEqual([19]);
+    expect(result.ask).toBe(false);
   });
 });

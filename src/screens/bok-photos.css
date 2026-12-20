@@ -1,0 +1,28 @@
+/* One visible cell at a time, so two portraits never overlap. */
+.bk-stage { touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+.bk-stage .bk-photo { position:absolute; inset:0; overflow:hidden; pointer-events:none }
+.bk-stage .bk-photo img { position:absolute; display:block; width:300%; height:300%; max-width:none; max-height:none; pointer-events:none }
+.bk-stage :is(.bk-pouch,.bk-held) {
+  position:absolute; aspect-ratio:144 / 151; padding:0; border:0; background:transparent;
+  transform:translate(-50%,-50%); margin:0; min-height:0; border-radius:40%; touch-action:none;
+}
+.bk-stage .bk-pouch { cursor:grab; -webkit-tap-highlight-color:transparent }
+.bk-stage .bk-held,.bk-pouch img { pointer-events:none }
+.bk-stage .bk-pouch img { display:block; width:100%; height:auto }
+.bk-stage.pulling,.bk-stage.pulling .bk-pouch {cursor:grabbing}
+/* Reserve the upper part of the existing stage without moving the controls. */
+.bk-stage .bk-portrait {
+  position:absolute; inset:0; transform-origin:50% 100%; pointer-events:none;
+  transition:transform 220ms cubic-bezier(.22,.8,.25,1);
+}
+.bk-stage .bk-pouch {transition:opacity 85ms ease}
+.bk-stage.asking:not(.pulling) .bk-pouch {
+  transition:left 180ms ease-out, top 160ms ease-out, opacity 85ms ease;
+}
+.bk-stage.asking .bk-pouch::after {
+  content:""; position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%);
+  width:max(100%,44px); height:max(100%,44px);
+}
+@media (prefers-reduced-motion:reduce) {
+  .bk-stage .bk-portrait,.bk-stage.asking:not(.pulling) .bk-pouch,.bk-stage .bk-pouch {transition:none}
+}

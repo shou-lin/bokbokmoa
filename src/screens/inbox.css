@@ -1,0 +1,88 @@
+.contact-photo {
+  display:inline-block; flex:none; width:48px; aspect-ratio:1; border-radius:50%; vertical-align:middle;
+  background-position:center; background-size:cover; background-repeat:no-repeat; background-color:var(--wash);
+  box-shadow:inset 0 0 0 1px #31231c0a;
+}
+.sms-page .bj-log { position:relative; }
+.bj-chat .new-message { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:var(--wash); border-radius:18px; padding:12px; color:var(--accent); }
+.bj-chat .new-message .contact-photo { position:relative; }
+.new-message .contact-photo::after { content:''; display:block; position:absolute; height:10px; width:10px; right:0; border-radius:50%; background:#1578ec; border:2px solid white; }
+.sender-picture .contact-photo { width:132px; border-radius:22px; }
+.spark-hearts { display:block; position:absolute; inset:0; pointer-events:none; overflow:hidden; }
+.spark-hearts i { position:absolute; left:12%; top:55%; font:normal 32px/1 sans-serif; color:#f56b91; opacity:0; animation:hearts 2.3s ease-out 2; }
+.spark-hearts i:nth-child(2){ left:34%; top:37%; animation-delay:.5s; color:#ff3980; }
+.spark-hearts i:nth-child(3){ left:62%; top:48%; animation-delay:.16s; }
+.spark-hearts i:nth-child(4){ left:83%; top:65%; animation-delay:.8s; color:#ffabc2; }
+.spark-hearts i:nth-child(5){ left:51%; top:63%; animation-delay:1s; }
+@keyframes hearts { 0%{transform:translateY(55px) rotate(-12deg) scale(.4)} 22%{opacity:.94} 100%{opacity:0;transform:translateY(-205px) rotate(14deg) scale(1.35)} }
+@media(prefers-reduced-motion:reduce){.spark-hearts i { animation:none; }}
+.sms-page .default-sender .contact-photo { width:26px; margin-right:4px; }
+.sms-page .bj-quick { flex-wrap:nowrap; overflow-x:auto; flex:none; justify-content:flex-start; }
+/* iPhone 1290 x 2796 @3x. Circle 285px, x pitch 424.5px, y pitch 391px. */
+html[data-bok] .bok-front:has(.mail-layout) { display:block; padding:0; margin:0; max-width:none; height:calc(100dvh - var(--tab-height)); min-height:0; }
+.mail-layout { height:100%; background:white; color:#19191b; font:500 16px/1.35 var(--font-ui); letter-spacing:-.025em; }
+.inbox-page { height:100%; min-width:0; display:flex; flex-direction:column; container-type:inline-size; }
+.inbox-page button { background:none; color:inherit; padding:0; border:0; font:inherit; min-height:44px; }
+.inbox-page header,.inbox-page footer { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 4.65cqw; }
+.inbox-page header { padding-top:calc(var(--safe-top) + 5px); height:calc(var(--safe-top) + 69px); flex:none; }
+.inbox-page h1 { margin:0; font-size:17px; font-weight:650; }
+.inbox-page header button,.inbox-page footer button { width:46px; height:46px; background:#fbfbfb; border:1px solid #00000013; border-radius:26px; display:grid; place-items:center; }
+.inbox-page header button[aria-pressed=true] { background:#087ef8; color:white; }
+.inbox-scroll { overflow-y:auto; min-height:0; flex:1; overscroll-behavior:contain; scrollbar-width:none; }
+.pinned { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:0 .64cqw; margin:0 0 2cqw; }
+.pinned button { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; height:30.31cqw; border-radius:9px; }
+.pinned .contact-photo { width:22.09cqw; box-shadow:0 9px 14px -7px #32457847; }
+.pinned b { margin-top:1.28cqw; color:#828288; font:500 clamp(11px,2.79cqw,13px)/1.25 var(--font-ui); }
+.inbox-page .ask-bok,.inbox-page .inbox-row { position:relative; width:100%; min-height:74px; padding:9px 5% 9px 6.05%; display:flex; gap:12px; align-items:center; text-align:left; }
+.inbox-page .inbox-row::after,.inbox-page .ask-bok::after { content:''; position:absolute; height:1px; background:#8882; inset:auto 0 0 19.5%; }
+.inbox-scroll > button .contact-photo { width:10.47cqw; }
+.inbox-scroll > button > span:not(.contact-photo) { flex:1; min-width:0; }
+.inbox-scroll > button b { font-size:15px; font-weight:650; }
+.inbox-page small,.inbox-page time { display:block; color:#828288; font:400 13px/1.4 var(--font-ui); margin-top:3px; }
+.inbox-page i { width:10px; height:10px; border-radius:50%; background:#0587ff; position:absolute; left:1.8%; }
+.pinned i { top:5%; left:70%; border:2px solid white; height:15px; width:15px; }
+.inbox-scroll > p { margin:24px; font-size:14px; color:#737375; }
+.inbox-page footer { padding:9px 5%; }
+.inbox-page footer input { width:100%; flex:1; min-width:0; padding:10px 16px; font:400 16px var(--font-ui); border:1px solid #0001; background:#f5f5f6; border-radius:24px; }
+html[data-bok] .mail-layout .sms-page.bj-chat { height:100%; border:0; border-radius:0; max-width:none; }
+.mail-layout .sms-page .bj-in p { background:#e9e9eb; }
+.mail-layout .sms-page .bj-out p { background:#087cf0; }
+.mail-layout .sms-page form input { min-width:0; }
+.mail-layout .sms-page header { background:white; }
+.mail-layout .sms-page .bj-quick { flex-wrap:nowrap; overflow:auto; flex:none; justify-content:flex-start; }
+/* Mac 5120 x 2880 @2x. Sidebar 320pt, circles 73pt, pitch 103.5 x 113pt. */
+@media(min-width:768px){
+  .mail-layout { display:grid; grid-template-columns:clamp(264px,32vw,320px) minmax(0,1fr); }
+  .inbox-page { background:#efeff0; border-right:1px solid #00000008; }
+  .inbox-page header { padding:7px 8px; height:54px; }
+  .inbox-page h1 { font-size:15px; }
+  .inbox-page footer { order:-1; padding:7px 8px; height:52px; }
+  .inbox-page header { order:-2; }
+  .inbox-page header button,.inbox-page footer button { width:38px; height:38px; min-height:38px; font-size:14px; }
+  .inbox-page footer input { font-size:14px; }
+  .pinned { margin:0 0 3cqw; padding:0 1.484375cqw; }
+  .pinned button { width:29.05cqw; justify-self:center; height:35.3125cqw; padding-top:3.125cqw; }
+  .pinned .contact-photo { width:22.8125cqw; }
+  .pinned b { margin-top:2.2cqw; }
+  .inbox-page button[aria-current=true] { background:#0a84ff; color:white; }
+  .inbox-page [aria-current=true] :is(b,small,time) { color:white; }
+  .inbox-scroll > button .contact-photo { width:12.5cqw; }
+  .inbox-page .ask-bok,.inbox-page .inbox-row { min-height:80px; padding-left:8.75cqw; gap:7px; }
+  .inbox-page i { left:4%; }
+  .pinned i { left:71%; top:11%; }
+  .inbox-scroll button:not([aria-current]):hover { background:#00000008; }
+  .inbox-scroll > button b { font-size:14px; }
+  .inbox-scroll > button small { font-size:12px; }
+  .mail-empty { display:grid; place-items:center; }
+  .mail-empty button { background:white; border:0; display:grid; place-items:center; gap:10px; cursor:pointer; font:400 15px/1.5 var(--font-ui); color:var(--sub); padding:24px; word-break:keep-all; }
+  .mail-empty strong { color:var(--ink); font-size:19px; }
+  .mail-empty .contact-photo { width:76px; }
+  .mail-layout .sms-page header { justify-content:center; position:relative; flex-direction:column; gap:3px; height:82px; padding:4px; }
+  .mail-layout .sms-page header strong { font-size:14px; }
+  .mail-layout .sms-page header .contact-photo { width:40px; }
+  .mail-layout .sms-page header small { display:none; }
+  .mail-layout .sms-page header button { position:absolute; right:16px; }
+  .mail-layout .sms-page header button:first-child { right:auto; left:12px; }
+  .mail-layout .sms-page .bj-in > div { max-width:min(80%,540px); }
+  .mail-layout .sms-page .bj-in p,.mail-layout .sms-page .bj-out p { font-size:15px; padding:8px 13px; }
+}

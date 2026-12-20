@@ -33,6 +33,8 @@ export function Calendar(props: {
   const scheduled = new Set(props.schedules.map((s) => s.date));
   const who = mode === '나' ? me : undefined;
   const results = Array.from({ length: days }, (_, i) => scoreDay(addDays(first, i), who));
+  const pick = results.find(r => fmt(r.info.date) === fmt(selected));
+  const events = props.schedules.filter(s => s.date === fmt(selected));
   const count = (g: string) => results.filter((r) => gradeOfAverage(r.average[field]) === g).length;
   // 키보드로 들어올 칸: 고른 날 → 오늘 → 1일 중 이 달에 있는 것
   const inMonth = (d: YMD) => d.year === month.year && d.month === month.month;
@@ -66,6 +68,7 @@ export function Calendar(props: {
           {month.year}년 {month.month}월
         </h2>
         <div>
+          <button type="button" aria-label="오늘로 돌아가기" style={{width:'auto',paddingInline:8,fontSize:14}} onClick={() => { props.onMonth({year:today.year,month:today.month}); props.onSelect(today,false); }}>오늘</button>
           <button type="button" aria-label="이전 달" onClick={() => shift(-1)}>‹</button>
           <button type="button" aria-label="다음 달" onClick={() => shift(1)}>›</button>
         </div>
@@ -92,17 +95,24 @@ export function Calendar(props: {
           const isToday = key === fmt(today);
           const cls = ['cal-cell', props.highlight.has(key) ? 'searched' : '', gradeClass[g], isToday ? 'today' : '', isSel ? 'selected' : ''].join(' ');
           const summary = `${r.info.date.month}/${r.info.date.day} 평균 ${v}점 (${g})` + r.sources.map((s) => ` · ${SOURCES[s.id].label} ${s.scores[field]}`).join('');
-          const spoken = `${props.highlight.has(key) ? '검색 기간, ' : ''}${isToday ? '오늘, ' : ''}${summary}${scheduled.has(key) ? ' · 일정 있음' : ''}`;
+          const personal = who && (r.sources.some(src=>src.id==='me' && src.rules.some(rule=>rule.name.includes('생일'))) ? '생일' :
+            r.sources.find(src=>src.id==='me')?.rules.some(rule=>rule.name.includes('띠')&&rule.name.includes('충')) ? '띠 충' : '');
+          const spoken = (personal ? personal + ' · ' : '') + `${props.highlight.has(key) ? '검색 기간, ' : ''}${isToday ? '오늘, ' : ''}${summary}${scheduled.has(key) ? ' · 일정 있음' : ''}`;
           return (
             <button key={key} type="button" data-date={key} className={cls} title={summary} aria-label={spoken} aria-current={isToday ? 'date' : undefined} aria-pressed={isSel} tabIndex={key === focusKey ? 0 : -1} onClick={() => props.onSelect(r.info.date)}>
               <span className="d">{r.info.date.day}</span>
               <span className="s">{v}</span>
-              <span className="r">{lr ? shortName(lr.name) : ''}</span>
-              {scheduled.has(key) && <span className="star" aria-hidden="true">★</span>}
+              <span className="r">{personal || (lr ? shortName(lr.name) : '')}</span>
+              {scheduled.has(key) && <span className="star" aria-hidden="true">{document.documentElement.dataset.bok ? '' : '★'}</span>}
             </button>
           );
         })}
       </div>
+      {document.documentElement.dataset.bok && pick && <button type="button" className="selected-day" onClick={() => props.onSelect(selected)}>
+        <span><strong>{selected.month}월 {selected.day}일</strong>　음력 {pick.info.lunar.isLeapMonth ? '윤' : ''}{pick.info.lunar.month}.{pick.info.lunar.day}</span>
+        <b>{field} {pick.average[field]}점　›</b>
+        {events.length > 0 && <small>{events[0].title}{events.length > 1 ? ' 외 ' + (events.length - 1) + '건' : ''}</small>}
+      </button>}
       <p className="h-body">
         좋은 날 {count('좋음')}일 · 조심할 날 {count('조심')}일
       </p>

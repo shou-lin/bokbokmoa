@@ -50,6 +50,13 @@ const SAMHAP = ['신자진', '해묘미', '인오술', '사유축'];
 const CHUNG = ['자오', '축미', '인신', '묘유', '진술', '사해'];
 const pair = (list: string[], a: string, b: string) => a !== b && list.some((p) => p.includes(a) && p.includes(b));
 
+export function zodiacMatch(branch: string, day: string) {
+  if (pair(CHUNG, branch, day)) return '충';
+  if (pair(HAP6, branch, day)) return '육합';
+  if (pair(SAMHAP, branch, day)) return '삼합';
+  return '';
+}
+
 const TEN_GOD_GROUPS: [string, string[], Signals][] = [
   ['재성', ['편재', '정재'], { 재물: 1 }],
   ['관성', ['편관', '정관'], { 계약: 1 }],
@@ -71,9 +78,10 @@ export function personalRules(info: DayInfo, me: Saju): Rule[] {
   const t = info.dayBranch;
   const zodiac = ZODIAC[me.yearBranch];
 
-  if (pair(CHUNG, me.yearBranch, t)) out.push({ source: 'me', name: `띠(${zodiac})와 일진 충`, signals: { 종합: -2, 이동: -1 }, why: `${me.yearBranch}·${t} 충` });
-  else if (pair(HAP6, me.yearBranch, t)) out.push({ source: 'me', name: `띠(${zodiac})와 일진 육합`, signals: { 종합: 1 }, why: `${me.yearBranch}·${t} 합` });
-  else if (pair(SAMHAP, me.yearBranch, t)) out.push({ source: 'me', name: `띠(${zodiac})와 일진 삼합`, signals: { 종합: 1 }, why: `${me.yearBranch}·${t} 삼합` });
+  const match = zodiacMatch(me.yearBranch, t);
+  if (match === '충') out.push({ source: 'me', name: `띠(${zodiac})와 일진 충`, signals: { 종합: -2, 이동: -1 }, why: `${me.yearBranch}·${t} 충` });
+  else if (match === '육합') out.push({ source: 'me', name: `띠(${zodiac})와 일진 육합`, signals: { 종합: 1 }, why: `${me.yearBranch}·${t} 합` });
+  else if (match === '삼합') out.push({ source: 'me', name: `띠(${zodiac})와 일진 삼합`, signals: { 종합: 1 }, why: `${me.yearBranch}·${t} 삼합` });
 
   if (pair(CHUNG, me.dayBranch, t)) out.push({ source: 'me', name: '일지와 일진 충', signals: { 종합: -1 }, why: `${me.dayBranch}·${t} 충` });
   else if (pair(HAP6, me.dayBranch, t)) out.push({ source: 'me', name: '일지와 일진 육합', signals: { 종합: 1 }, why: `${me.dayBranch}·${t} 합` });

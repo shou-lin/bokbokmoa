@@ -1,3 +1,4 @@
+import { localOnly } from '../account';
 import { useEffect, useState } from 'react';
 import { type Profile, type Saju, ZODIAC } from '../fortune/personal';
 import type { Schedule } from '../storage';
@@ -8,6 +9,7 @@ import { AccountGroup, FeedbackPanel } from './Account';
 type Undo = { label: string; restore: () => void };
 
 export function Settings(props: {
+  saving?: boolean;
   profile: Profile | null;
   me?: Saju;
   schedules: Schedule[];
@@ -80,7 +82,7 @@ export function Settings(props: {
             </button>
           )}
         </div>
-        {account.email ? <AccountGroup {...account} /> : (
+        {account.email ? <AccountGroup {...account} saving={props.saving} /> : (
           <button type="button" className="btn primary" onClick={props.onLogin}>로그인 · 회원가입</button>
         )}
       </Sheet>
@@ -114,7 +116,7 @@ export function Settings(props: {
       <Sheet className="p-about">
         {window.self === window.top && <a href="./devices.html" target="_blank" rel="noopener" className="device-link">기기별 화면 미리보기 ↗</a>}
         <FeedbackPanel email={account.email} creatorOn={account.isCreator && account.creatorOn} />
-        <p className="ui-caption">{account.email ? '생년월일시와 일정은 계정에 저장돼요. 다른 기기에서도 로그인해 불러올 수 있어요.' : '비회원 정보는 새로고침하거나 로그인하면 사라져요. 로그인 후 입력한 정보만 계정에 저장돼요.'}</p>
+        <p className="ui-caption">{account.email ? localOnly ? '브라우저 데이터를 지우면 내 정보와 일정도 삭제돼요.' : '생년월일시와 일정은 계정에 저장돼요. 다른 기기에서도 로그인해 불러올 수 있어요.' : '비회원 정보는 새로고침하거나 로그인하면 사라져요. 로그인 후 입력한 정보만 계정에 저장돼요.'}</p>
         <p className="h-note">점수는 운의 흐름을 재미로 보여줄 뿐, 어떤 결과도 보장하지 않아요.</p>
       </Sheet>
     </div>

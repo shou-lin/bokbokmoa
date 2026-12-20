@@ -5,6 +5,7 @@ import type { Schedule } from '../storage';
 import { PixelIcon } from '../pixel';
 import { Sheet, SourceLines, Sticky, signalText, shortName, sourceLabel, summaryOf } from '../ui';
 
+import { FIELDS } from '../fortune/rules';
 import { BokjjiChat } from './BokjjiChat';
 import { Landscape } from './Welcome';
 import { fieldScore, KIND_FIELDS } from '../fortune/finder';
@@ -45,6 +46,10 @@ export function Today({ today, me, schedules, openDate, onOpenSettings }: { toda
         </span>
       </h1>
       <p className="h-body">{day.conflicts.length && gradeOfAverage(avg) === '보통' ? '나라마다 엇갈리는 날' : summaryOf(day)}</p>
+      {openDate && <div className="bk-fields" aria-label="분야별 점수와 근거">
+        {FIELDS.map(f => <button type="button" key={f} onClick={() => openDate(today, f)}>{f}<strong>{day.average[f]}점</strong></button>)}
+      </div>}
+      {openDate && <button className="btn secondary" onClick={() => openDate(today, '종합')}>오늘의 근거와 일정 보기</button>}
       {openDate && <BokjjiChat today={today} me={me} openDate={openDate} />}
       <SourceLines day={day} field="종합" />
       {day.alerts.map((a) => (
