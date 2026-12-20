@@ -8,6 +8,9 @@
 @font-face{font-family:Gaegu;src:url('../assets/fonts/Gaegu/Gaegu-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
 
 html[data-bok][data-theme="almanac"] {
+  --font-ui:"LINE Seed Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;
+  --font-body:var(--font-ui);
+  --font-hand:var(--font-ui);
   --bok-title:Dongle, var(--font-ui);
   --bok-action:Jua, var(--font-ui);
   --bok-body:"LINE Seed Sans KR", var(--font-ui);
@@ -72,4 +75,21 @@ html[data-bok][data-theme="almanac"] {
 }
 @media(max-width:360px) {
   html[data-bok] .bk-home header {padding-inline:14px;column-gap:6px}
+}
+
+/* Extend the supplied roles to every screen in the current Bok theme. */
+html[data-bok][data-theme="almanac"] {
+  & body {font-family:var(--bok-body);font-synthesis:none}
+  & :is(input,select,textarea,option,.intro,.today-score .ts-num,.week b,.guide) {font-family:var(--bok-body)}
+  & :is(.bk-entry article > strong,.guide header strong,.bk-home dialog > h2,.guide h1,.guide h2,.h-display) {
+    font-family:var(--bok-title); font-weight:700; letter-spacing:-.015em;
+  }
+  & .bk-entry article > strong {font-size:2.3rem;line-height:1;top:max(10px,env(safe-area-inset-top))}
+  & .bk-entry .h-display {font-size:2rem;line-height:1.08}
+  & :is(.cols-settings,.bottom-sheet,.cols-calendar,.front-detail,.bk-entry) .h-display {font-size:2rem;line-height:1.12;height:auto}
+  & :is(.btn,.mini-btn,.guest-link,.sheet-close,.guide button,.bk-home article>dialog>button,.bk-close,.sms-score) {
+    font-family:var(--bok-action); font-weight:400; letter-spacing:0;
+  }
+  & :is(.inbox-page,.mail-layout,.bj-chat,.bk-entry,.source-readings) {font-family:var(--bok-body)}
+  & :is(.mail-layout,.bj-chat,.bk-entry,.cols-settings,.bottom-sheet) :is(input,select,textarea) {font-family:var(--bok-body)}
 }

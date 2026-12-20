@@ -1,3 +1,4 @@
+import { BokIcon } from './BokIcon';
 import { addDays, fmt, type YMD, WEEKDAYS } from '../fortune/date';
 import type { Saju } from '../fortune/personal';
 import { type Field, average, gradeOfAverage, scoreDay, scoreRange } from '../fortune/score';
@@ -70,7 +71,7 @@ export function Today({ today, me, schedules, openDate, onOpenSettings }: { toda
             return (
               <div key={s.id}>
                 <p className="h-body">
-                  ★ {s.date.slice(5).replace('-', '/')} {s.title} · {dday === 0 ? 'D-day' : `D-${dday}`}
+                  {document.documentElement.dataset.bok ? <BokIcon name="calendar" size={16} className="event-icon"/> : '★'} {s.date.slice(5).replace('-', '/')} {s.title} · {dday === 0 ? 'D-day' : `D-${dday}`}
                 </p>
                 <p className="h-note">
                   그날 {fields.join('·')} 평균 {fieldScore(d, fields)}점

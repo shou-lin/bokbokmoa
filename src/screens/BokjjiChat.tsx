@@ -1,11 +1,14 @@
+import { BokIcon } from './BokIcon';
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { ChatTurn } from '../conversations';
 import portrait from '../assets/bokjji/brand.png';
-import { classify, combinedReply, contacts, topicText } from '../fortune/inbox';
-import { ContactPhoto, MailContext } from './Inbox';
-import { answer, dayLabel } from '../fortune/chat';
-import { fmt, type YMD } from '../fortune/date';
-import { scoreRange, type Field } from '../fortune/score';
+import { contacts } from '../fortune/inbox';
+import { AiOption, ContactPhoto, MailContext } from './Inbox';
+import { consult, exampleMove } from '../fortune/consult';
+import { makeTurn } from '../fortune/message';
+import { dayLabel } from '../fortune/chat';
+import { fmt, weekdayOf, type YMD } from '../fortune/date';
+import type { Field } from '../fortune/score';
 import type { Saju } from '../fortune/personal';
 import { MessageEffect } from './MessageEffect';
 import './chat.css';
@@ -17,7 +20,6 @@ const prompts = [
 ];
 const clock = () => new Date().toLocaleTimeString('ko-KR', {hour:'numeric',minute:'2-digit'});
 type Props = { inbox?: { content:ReactNode; close:()=>void; original:()=>void }; today:YMD; me?:Saju; openDate:(day:YMD, field:Field)=>void };
-type Turn = { target?: number; fromDefault?: boolean; question:string; time:string; reply:ReturnType<typeof answer>};
 
 function Avatar() {
   return <span className="bj-avatar"><img src={portrait} alt="" /></span>;
@@ -37,7 +39,6 @@ export function BokjjiChat({ today, me, openDate, inbox }: Props) {
   const turns=useMemo(()=>hiddenThrough?history.slice(history.findIndex(t=>t.id===hiddenThrough)+1):history,[hiddenThrough,history]);
   const reveal=useRef(false);
   const [start, setStart] = useState('');
-  const week = useMemo(() => scoreRange(today, 7, me), [today, me]);
 
   function reset() {
     setDraft('');
@@ -45,48 +46,19 @@ export function BokjjiChat({ today, me, openDate, inbox }: Props) {
     else setTemporary([]);
     setStart(clock());
   }
-  function send(text: string) {
+  function send(text: string, ai=false) {
     const question = text.trim();
-    if (!question) return;
-    const target = document.documentElement.dataset.bok ? classify(question) : -1;
-    const reply = answer(question,week,me?.yearBranch);
-    const turn: Turn = {question, reply, time:clock()};
-    const combined = document.documentElement.dataset.bok && combinedReply(question, today, me?.yearBranch);
-    if (target >= 0 && target !== sender) {
-      box.request(target);
-      turn.target = target;
-      reply.text = contacts[target].name + '한테서 새 문자가 왔어!';
-      reply.days = [];
-    } else if (target >= 0) {
-      reply.text = topicText(target, today, me?.yearBranch).tip;
-      reply.days = [];
-    } else if (combined) {
-      reply.text = combined;
-      reply.days = [];
-      turn.fromDefault = true;
-    } else if (document.documentElement.dataset.bok && !reply.days.length && !/고마워|고맙|감사/.test(question)) {
-      turn.fromDefault = true;
-      reply.text = '복찌가 들어줄게. 어떤 상황이 제일 신경 쓰여? 오늘의 연애운이나 금전운처럼 궁금한 주제를 말해 줘.';
-    }
-    if (sender >= 0 && target === -1 && !/고마워|고맙|감사/.test(question)) turn.fromDefault = true;
-    const saved:ChatTurn={
-      ...turn, sender, date:fmt(today), createdAt:Date.now(),
-      id:globalThis.crypto?.randomUUID?.()??Date.now()+'-'+Math.random(),
-      reply:{field:reply.field,text:reply.text,days:reply.days.map(({info,average})=>({
-        date:info.date, weekday:info.weekday, score:average[reply.field],
-      }))},
-    };
-    if(persistent)box.addTurn(saved);
-    else setTemporary(list=>[...list,saved]);
+    if (!question||box.sending) return;
+    const turn=persistent?consult(question,today,me,sender,turns.at(-1)):makeTurn(question,today,me,sender,false);
+    if(persistent){
+      if(!box.addTurn(turn,ai?turns:undefined))return;
+      if(turn.unread){
+        modal.current?.close();
+        if(!inbox)box.showList();
+      }
+    }else setTemporary(list=>[...list,turn]);
     setDraft('');
   }
-  // Only consume a question submitted from the inbox once, including in StrictMode.
-  useEffect(() => {
-    if (inbox && sender === -1) {
-      const question = box.takeQuestion();
-      if (question) send(question);
-    }
-  }, [sender]);
   useEffect(() => {
     const el = log.current;
     if (el) el.scrollTop = turns.length && !reveal.current ? el.scrollHeight : 0;
@@ -121,19 +93,23 @@ export function BokjjiChat({ today, me, openDate, inbox }: Props) {
       {inbox && <MessageEffect key={sender} sender={sender}/>}
       <div ref={log} className="bj-log" role="log" aria-label="대화 내용" aria-live="polite">
         {hiddenThrough && <button type="button" className="show-history" onClick={()=>{reveal.current=true;setHiddenThrough(undefined)}}>이전 대화 보기</button>}
-        <div className="bj-today">{dayLabel(today, week[0].info.weekday)}</div>
+        <div className="bj-today">{dayLabel(today, weekdayOf(today))}</div>
         <div className="bj-in"><Avatar /><div><b>복찌</b>
           {inbox ? inbox.content : <p>안녕! 좋은 날을 모으는 복찌예요.<br />오늘 운세가 궁금해요?<br />내일 점수와 행운의 색도 물어보세요.</p>}
           <small>{inbox ? (box.list.find(m => m.id === sender)?.time ?? '오늘') + ' · 읽음' : start}</small>
         </div></div>
-        {turns.map(({id,question,reply,time,target,fromDefault,date},idx) => <div key={id}>
+        {inbox && sender===-1 && !turns.length && <button type="button" className="moving-start" onClick={()=>send(box.demo?exampleMove:'이사할 날을 찾고 싶어')}>
+          {box.demo?'시연 시작 · 12월 24일까지 주말 이사':'복찌와 이삿날 고르기'}　›
+        </button>}
+        {turns.map(({id,question,reply,time,target,fromDefault,date,source,agent},idx) => <div key={id}>
           {date!==(turns[idx-1]?.date??fmt(today))&&<div className="bj-today">{date}</div>}
           <div className="bj-out"><small>{time}</small><p>{question}</p></div>
           <div className="bj-in"><Avatar /><div><b>복찌</b>
             {fromDefault && sender >= 0 && <small className="default-sender"><ContactPhoto id={-1}/> 복찌</small>}
             {target !== undefined ? <button type="button" className="new-message" onClick={() => {
               modal.current?.close(); box.open(target);
-            }}><ContactPhoto id={target}/><span>{reply.text}<small>눌러서 확인하기　›</small></span></button> : <p>{reply.text}</p>}
+            }}><ContactPhoto id={target}/><span>{reply.text}<small>눌러서 확인하기　›</small></span></button> : <p className={agent?'moving-reply':undefined}>{reply.text}</p>}
+            {agent&&<details className="moving-path"><summary>복찌가 확인한 과정</summary>{agent.trace.map((item,i)=><div key={i}>{item}</div>)}</details>}
             {!!reply.days.length && <div className="bj-result">
               <b>{reply.field} 점수 · 날짜를 누르면 달력이 열려요</b>
               {reply.days.map(({date,weekday,score}) => <button key={fmt(date)} type="button"
@@ -141,15 +117,21 @@ export function BokjjiChat({ today, me, openDate, inbox }: Props) {
                 {dayLabel(date,weekday)}<strong>{score}점 ›</strong>
               </button>)}
             </div>}
-            <small>{time}</small>
+            {agent?.pending && idx===turns.length-1 && agent.pending.pending!=='range' && <div className="moving-actions">
+              <button type="button" onClick={()=>send('응')}>응, 더 찾아줘</button>
+              <button type="button" onClick={()=>send('아니')}>아니, 이대로</button>
+            </div>}
+            <small>{source==='ai'?'AI 답장 · ':source==='fallback'?'기본 답장 · ':''}{time}</small>
           </div></div>
         </div>)}
       </div>
+      {box.demo&&inbox&&<div className="moving-demo">시연 기준일 2026. 12. 18.　·　비회원</div>}
       <div className="bj-quick">{(inbox ? [['고마워, 복찌야', '고마워, 복찌야'], ['연애운','오늘 연애운 어때?'], ['금전운','오늘 금전운은?'], ['둘 다','연애운과 금전운 둘 다 궁금해']] : prompts).map(([title,q]) => <button key={title} type="button" onClick={() => send(q)}>{title}</button>)}</div>
       <form className="message-bar" onSubmit={e => { e.preventDefault(); send(draft); }}>
         <input aria-label="메시지" placeholder={inbox ? (contacts[sender]?.name ?? '복찌')+'에게 답장' : '복찌에게 물어보세요'} maxLength={240} autoComplete="off" enterKeyHint="send"
           value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{ if (e.key==='Enter' && e.nativeEvent.isComposing) e.preventDefault(); }} />
-        <button type="submit" aria-label="보내기" disabled={!draft.trim()}>↑</button>
+        <button type="submit" aria-label="보내기" disabled={box.sending||!draft.trim()}><BokIcon name="send" size={19}/></button>
+        {persistent&&<AiOption ready={!!draft.trim()} send={()=>send(draft,true)}/>}
         <small>{!persistent?'대화는 이 화면을 닫으면 사라져요.':box.failed?'저장하지 못했어요. 다시 저장해 주세요.':
           box.storage==='guest'?'비회원 대화는 이 페이지를 새로 열면 사라져요.':box.saving?'대화 저장 중…':
           box.storage==='browser'?'체험 계정의 대화는 이 브라우저에만 저장돼요.':'대화는 내 계정에 저장돼요.'}</small>

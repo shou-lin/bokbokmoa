@@ -1,3 +1,5 @@
+import { BokIcon } from './BokIcon';
+import { dayReading, ruleMeaning } from '../fortune/month';
 import { Daily } from './Daily';
 import { useState } from 'react';
 import { fmt, type YMD, WEEKDAYS } from '../fortune/date';
@@ -27,7 +29,9 @@ export function DayDetail({ date, me, field, schedules, signedIn, onAdd, onExpor
         {day.info.lunar.month}월 {day.info.lunar.day}일 · 일진 {day.info.dayStem}
         {day.info.dayBranch} · {field} 평균 {day.average[field]}점
       </p>
+      {document.documentElement.dataset.bok && <p className="reason-note">{dayReading(day, field)}</p>}
       {field === '종합' && document.documentElement.dataset.bok && <Daily key={me?.yearBranch ?? 'general'} info={day.info} branch={me?.yearBranch} />}
+      <p className="h-note">운세는 참고용이에요. 아래에서 각 달력의 규칙과 점수를 비교해 보세요.</p>
       <SourceLines day={day} field={field} />
       {day.alerts.map((a) => (
         <p key={a.name} className="caution-note">
@@ -41,12 +45,12 @@ export function DayDetail({ date, me, field, schedules, signedIn, onAdd, onExpor
       )}
       <div className="stickies">
         {rules.map((r) => (
-          <Sticky key={r.source + r.name} tone={r.source === 'me' ? 'pink' : 'yellow'} title={`${sourceLabel(r.source)} · ${shortName(r.name)}`} detail={`${signalText(r)} · ${r.why}`} />
+          <Sticky key={r.source + r.name} tone={r.source === 'me' ? 'pink' : 'yellow'} title={`${sourceLabel(r.source)} · ${shortName(r.name)}`} detail={[document.documentElement.dataset.bok && ruleMeaning(r), signalText(r), r.why].filter(Boolean).join(' · ')} />
         ))}
       </div>
       {onDay.map((s) => (
         <p key={s.id} className="h-body">
-          ★ {s.title}
+          {document.documentElement.dataset.bok ? <BokIcon name="calendar" size={16} className="event-icon"/> : '★'} {s.title}
         </p>
       ))}
       <SavedNote saved={saved} onExport={onExport} />

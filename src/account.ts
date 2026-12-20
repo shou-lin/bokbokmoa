@@ -7,7 +7,7 @@ import type { UserData } from './storage';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-const comparison = new URLSearchParams(location.search).has('comparison');
+const comparison = new URLSearchParams(location.search).has('comparison') || new URLSearchParams(location.search).get('demo')==='move' || document.documentElement.dataset.demo==='move';
 export const supabase = url && key && !comparison ? createClient(url, key, { auth: { storageKey: 'bokbokmoa.auth' } }) : null;
 
 export const localOnly = !comparison && !url && !key && (import.meta.env.DEV || location.protocol === 'file:' || (location.href === 'about:srcdoc' && document.baseURI.startsWith('file:')));
@@ -51,7 +51,7 @@ export async function signIn(email: string, password: string): Promise<Result> {
 export async function signUp(email: string, password: string): Promise<Result> {
   if (localOnly) return browser.open(email, password, true);
   if (!supabase) return { ok: false, error: '로그인을 쓸 수 없어요' };
-  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } });
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: /^https?:$/.test(location.protocol) ? location.origin : undefined } });
   if (error) return { ok: false, error: explain(error.message) };
   // 메일 확인을 켜 둔 프로젝트에서는 세션 없이 돌아온다
   return { ok: true, note: data.session ? undefined : `${email}로 확인 메일을 보냈어요. 링크를 누른 뒤 로그인해 주세요` };

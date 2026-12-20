@@ -1,3 +1,5 @@
+import { sourceReading } from './fortune/month';
+import { BokIcon } from './screens/BokIcon';
 // Figma 복복모아 컴포넌트와 같은 이름의 화면 부품
 import type React from 'react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -82,7 +84,7 @@ export function SavedNote({ saved, onExport }: { saved: Schedule | null; onExpor
       {saved && (
         <>
           <p className="h-body title-ink">
-            ★ {saved.date.slice(5).replace('-', '/')} {saved.title} 추가했어요
+            {document.documentElement.dataset.bok ? <BokIcon name="calendar" size={16} className="event-icon"/> : '★'} {saved.date.slice(5).replace('-', '/')} {saved.title} 추가했어요
           </p>
           <button className="btn secondary" type="button" onClick={() => onExport(saved)}>
             캘린더에 넣기
@@ -132,10 +134,12 @@ export function leadRule(rules: Rule[]): Rule | undefined {
 /** 출처별 점수 줄 */
 export function SourceLines({ day, field }: { day: DayResult; field: Field }) {
   return (
-    <div>
+    <div className="source-readings">
       {day.sources.map((s) => {
         const lead = leadRule(s.rules);
-        const label = s.id === 'me' ? '나 (사주·수비학)' : `${SOURCES[s.id].label}${lead ? ` · ${shortName(lead.name)}` : ''}`;
+        const label = document.documentElement.dataset.bok
+          ? SOURCES[s.id].label + ' · ' + sourceReading(s, field)
+          : s.id === 'me' ? '나 (사주·수비학)' : `${SOURCES[s.id].label}${lead ? ` · ${shortName(lead.name)}` : ''}`;
         return <ScoreLine key={s.id} icon={s.id} label={label} value={s.scores[field]} />;
       })}
     </div>

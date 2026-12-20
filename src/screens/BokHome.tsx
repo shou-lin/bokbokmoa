@@ -1,4 +1,5 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { CalendarIntro } from './CalendarIntro';
+import { useContext, useRef, useState } from 'react';
 import { addDays, fmt, WEEKDAYS, type YMD } from '../fortune/date';
 import { gradeOfAverage, scoreDay } from '../fortune/score';
 import type { Saju } from '../fortune/personal';
@@ -29,7 +30,7 @@ const steps = [
 ] as const;
 export function BokHome({today,unread,messages,me,signedIn,go,guide,week,openDate}:Props) {
   const box = useContext(MailContext);
-  const pending = box.list.find(m => !m.read)?.id ?? -1;
+  const pending = [...box.pending.values()].sort((a,b)=>b.createdAt-a.createdAt)[0]?.sender ?? box.list.find(m => !m.read)?.id ?? -1;
   const count = box.list.filter(m => !m.read).length + Number(box.unread);
   const [play,setPlay]=useState(-1);
   const menu=useRef<HTMLDialogElement>(null);
@@ -38,11 +39,6 @@ export function BokHome({today,unread,messages,me,signedIn,go,guide,week,openDat
   const note = dailyNote(day.info, me?.yearBranch);
   const grade = gradeOfAverage(score);
   const active=steps[play];
-  useEffect(()=>{
-    if(play!==4)return;
-    const id=setTimeout(()=>setPlay(5),1150);
-    return ()=>clearTimeout(id);
-  },[play]);
   return <main className="bk-home"><article>
     <header><strong><img width="32" height="32" src={brand} alt=""/>복복모아</strong>
       <button onClick={messages} aria-label={unread ? '복찌의 새 문자 ' + count + '개' : "복찌와 문자 보기"} className="bk-envelope" data-unread={unread || undefined}>
@@ -53,11 +49,12 @@ export function BokHome({today,unread,messages,me,signedIn,go,guide,week,openDat
     <section className="bk-body" aria-live="polite">
       {active?<><h1>{active[0]}</h1><p>{active[1]}</p>
         {play<4&&<button className="primary" onClick={()=>setPlay(4)}>복주머니 돌려주기</button>}
+        {play===4&&<button type="button" className="primary" onClick={()=>setPlay(5)}>다음 이야기</button>}
         {play===5&&<button className="primary" onClick={()=>setPlay(0)}>한 번 더 놀기</button>}
         <button onClick={()=>setPlay(-1)}>홈으로 돌아가기</button></>:
         <>{unread ? <button className="sms-alert" onClick={() => box.open(pending)}>
             <ContactPhoto id={pending}/>
-            <span><b>{contacts[pending]?.name ?? '복찌'}</b><small>오늘의 {contacts[pending]?.label ?? '운세'} 문자야. 열어 볼래?</small></span>
+            <span><b>{contacts[pending]?.name ?? '복찌'}</b><small>{box.pending.get(pending)?.reply.text.slice(0,32)??('오늘의 '+(contacts[pending]?.label??'운세')+' 문자야. 열어 볼래?')}</small></span>
             <span className="sms-count" aria-label="읽지 않은 메시지">{count}</span>
           </button> : <>
             <p className="day-label">{today.month}월 {today.day}일 {WEEKDAYS[day.info.weekday]}요일　{score}점 · {grade}</p>
@@ -72,6 +69,7 @@ export function BokHome({today,unread,messages,me,signedIn,go,guide,week,openDat
         </>}
     </section>
     <dialog ref={menu} aria-label="더 보기"><button className="bk-close" onClick={()=>menu.current?.close()}>닫기</button><h2>더 보기</h2>
+      <CalendarIntro/>
       <button onClick={week}>일주일 점수 비교</button><button onClick={()=>go('calendar')}>월간 운세 달력</button>
       <button onClick={()=>go('finder')}>추천일과 피할 날</button>
       <button onClick={()=>go('settings')}>내 일정 · 생년월일 · {signedIn?'계정':'로그인'}</button>

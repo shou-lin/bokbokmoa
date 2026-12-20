@@ -107,8 +107,8 @@ html[data-bok] .mail-layout .sms-page.bj-chat { height:100%; border:0; border-ra
 }
 .message-effect { position:absolute; inset:0; pointer-events:none; overflow:hidden; user-select:none; z-index:1; }
 .message-effect i {
-  position:absolute; width:31px; height:31px; left:11%; top:51%; opacity:0;
-  animation:bok-float 2.3s ease-out 2;
+  position:absolute; width:24px; height:24px; left:11%; top:51%; opacity:0;
+  animation:bok-float 2.2s ease-out 1;
 }
 .message-effect svg {display:block;width:100%;height:100%}
 .message-effect i:nth-child(2){ left:35%; top:37%; animation-delay:.5s; width:23px; height:23px }
@@ -147,3 +147,49 @@ html[data-bok] .mail-layout .sms-page.bj-chat { height:100%; border:0; border-ra
   .mail-layout .sms-page .bj-log {padding-inline:clamp(18px,3vw,50px)}
   .mail-layout .sms-page .message-bar {padding-inline:clamp(18px,3vw,50px)}
 }
+
+/* The bubble belongs to the button, so the preview and portrait open the same thread. */
+.inbox-page .unread-bubble {
+  display:block; position:relative; text-align:left; color:#252529; background:white;
+  border-radius:11px; padding:6px 8px; box-shadow:0 2px 9px #19191b26,0 0 1px #19191b40;
+  font:500 clamp(11px,3.1cqw,13px)/1.28 var(--font-ui); letter-spacing:-.02em;
+  cursor:pointer;
+}
+.inbox-page .unread-bubble > span {
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2;
+  overflow:hidden; overflow-wrap:anywhere; white-space:normal; word-break:normal;
+}
+.inbox-page .unread-bubble::after {
+  content:""; position:absolute; right:18%; bottom:-5px;
+  width:11px; height:8px; background:white; clip-path:polygon(0 0,100% 0,20% 100%);
+}
+.pinned:has(.unread-bubble) {padding-top:15px;row-gap:14px}
+.pinned .unread-bubble {position:absolute;top:-10px;left:2%;width:96%;z-index:2;text-align:center}
+.pinned b {display:flex;align-items:center;gap:4px}
+.pinned b i {position:static;width:8px;height:8px;border:0;flex:none}
+.inbox-page .ask-bok .unread-bubble {margin:5px 0 1px;width:fit-content;max-width:100%}
+.ask-bok .unread-bubble::after {left:-6px;top:6px;transform:rotate(90deg)}
+@media(min-width:768px){
+  .pinned .unread-bubble {width:104%;left:-2%;top:-6px}
+  .pinned b {font-size:clamp(10px,3.5cqw,12px)}
+}
+.message-bar .ai-option {
+  grid-column:1/-1; display:flex; justify-content:space-between; gap:6px;
+  align-items:center; color:#605c58; font:400 13px/1.28 var(--font-ui); word-break:keep-all;
+}
+html[data-bok] .message-bar .ai-option button {
+  flex:none; width:auto; height:auto; min-height:34px; padding:4px 12px;
+  border-radius:20px; background:#edf3ff; color:#175aa6; font:600 14px/1.2 var(--font-ui);
+}
+html[data-bok] .message-bar .ai-option button:disabled { color:#767676; background:#f3f3f5; }
+.bj-chat .bj-in p.moving-reply {white-space:pre-line; line-height:1.5; word-break:keep-all;}
+.bj-chat .moving-path {font:400 14px/1.55 var(--font-ui); margin:8px 0; color:#55504b;}
+.moving-path summary {cursor:pointer; color:#285f49;}
+.moving-actions {display:flex; flex-wrap:wrap; gap:6px; margin-block:10px;}
+html[data-bok] .bj-chat :is(.moving-start,.moving-actions button) {
+  padding:10px 14px; min-height:42px; border-radius:24px; background:#e7f3ea; color:#19513b;
+  font:600 14px/1.3 var(--font-ui); border:0; word-break:keep-all;
+}
+html[data-bok] .bj-chat .moving-start {display:block; margin:16px auto;}
+html[data-bok] .bj-chat .moving-actions button:first-child {background:#225b45;color:white}
+.moving-demo {text-align:center; color:#70532a; background:#fff7e9; padding:6px; font:500 13px/1.3 var(--font-ui);}

@@ -10,6 +10,10 @@ export type ChatTurn = {
   time:string;
   createdAt:number;
   question:string;
+  unread?:boolean;
+  agent?:{trace:string[];pending?:Omit<import('./fortune/agent').AgentState,'found'>};
+  source?:'ai'|'fallback';
+  // Legacy conversations can still contain a link to a separate contact.
   target?:number;
   fromDefault?:boolean;
   reply:{
@@ -22,8 +26,23 @@ export type ChatTurn = {
 // A question and its answer travel together. Retrying a write must not duplicate either.
 export function joinHistory(a:ChatTurn[]=[],b:ChatTurn[]=[]){
   const byId=new Map(a.map(t=>[t.id,t]));
-  for(const t of b)byId.set(t.id,t);
+  for(const t of b){
+    const prior=byId.get(t.id);
+    // Reading a particular answer is final, even if another device was offline.
+    if(!prior||prior.unread)byId.set(t.id,t);
+  }
   return [...byId.values()].sort((x,y)=>x.createdAt-y.createdAt||x.id.localeCompare(y.id));
+}
+
+export function unreadReplies(history:ChatTurn[]=[]){
+  const latest=new Map<number,ChatTurn>();
+  for(const turn of history)if(turn.unread)latest.set(turn.sender,turn);
+  return latest;
+}
+
+export function markSeen(data:UserData,sender:number):UserData{
+  if(!data.history?.some(t=>t.sender===sender&&t.unread))return data;
+  return {...data,history:data.history.map(t=>t.sender===sender&&t.unread?{...t,unread:false}:t)};
 }
 
 function same(a:unknown,b:unknown):boolean {

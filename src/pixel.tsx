@@ -4,6 +4,8 @@ import { type ReactNode, useEffect, useState } from 'react';
 // 글자 하나가 도트 하나. '.'은 비워 둔다
 const COLORS: Record<string, string> = { n: 'var(--px-navy, #1c2397)', w: '#fff', s: '#9fd8ff', b: '#3f63e0', r: '#e8455a', y: '#ffd84a', l: '#c7caf4', g: '#5fc46a' };
 
+import { BokIcon } from './screens/BokIcon';
+
 const ICONS = {
   envelope: ['nnnnnnnnnnnn', 'nwnwwwwwwnwn', 'nwwnwwwwnwwn', 'nwwwnwwnwwwn', 'nwwwwnnwwwwn', 'nwwwwwwwwwwn', 'nwwwwwwwwwwn', 'nnnnnnnnnnnn'],
   house: ['.....n.....', '....nnn....', '...nwwwn...', '..nwwwwwn..', '.nwwwwwwwn.', 'nnnnnnnnnnn', '.nwwnnnwwn.', '.nwwnsnwwn.', '.nwwnsnwwn.', '.nnnnnnnnn.'],
@@ -22,6 +24,8 @@ const ICONS = {
 export type IconName = keyof typeof ICONS;
 
 export function PixelIcon({ name, size = 2, className }: { name: IconName; size?: number; className?: string }) {
+  if (typeof document !== 'undefined' && document.documentElement.dataset.bok)
+    return <BokIcon name={name} size={size * 10} className={className} />;
   const rows = ICONS[name];
   const w = rows[0].length;
   return (

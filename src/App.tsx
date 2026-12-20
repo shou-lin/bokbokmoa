@@ -1,11 +1,14 @@
-import { joinHistory } from './conversations';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useBokReply } from './useBokReply';
+import { consult } from './fortune/consult';
+import { joinHistory, markSeen, unreadReplies, type ChatTurn } from './conversations';
+import { useEffect, useMemo, useState } from 'react';
 import { localOnly, CREATOR_EMAIL, saveAccount, supabase, signOut, useSession } from './account';
 import { type Profile, sajuOf } from './fortune/personal';
 import { type Field, gradeOfAverage, scoreDay } from './fortune/score';
 import { buildIcs, openIcs } from './ics';
 import { useAccountLoad, useAccountSave } from './useAccountData';
 import { BokStage } from './screens/BokStage';
+import brand from './assets/bokjji/brand.png';
 import { BokIcon } from './screens/BokIcon';
 import { ContactPhoto, Inbox, MailContext, MailLayout } from './screens/Inbox';
 import { contacts, deliver } from './fortune/inbox';
@@ -41,7 +44,12 @@ function introSeen() {
   }
 }
 
+const demo=document.documentElement.dataset.demo==='move'||new URLSearchParams(location.search).get('demo')==='move';
 export function App() {
+  if(demo)return <Workspace initial={emptyData()}/>;
+  return <AccountApp/>;
+}
+function AccountApp() {
   const session = useSession();
   if (session === undefined) return <AccountStatus />;
   if (session) return <SignedIn key={session.user.id} id={session.user.id} email={session.user.email} />;
@@ -114,8 +122,9 @@ function SignedIn({ id, email }: { id: string; email?: string }) {
 }
 
 function Workspace({ initial, userId, email, version = 0 }: { initial: UserData; userId?: string; email?: string; version?: number }) {
-  const [today, setToday] = useState(todayKST);
+  const [today, setToday] = useState(()=>demo?parseYMD('2026-12-18'):todayKST());
   useEffect(() => {
+    if(demo)return;
     const refresh = () => {
       if (document.hidden) return;
       const now = todayKST();
@@ -146,17 +155,23 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   const direct = new URLSearchParams(location.search).has('tab');
   const bok = !!document.documentElement.dataset.bok;
   const [weekOpen,setWeekOpen] = useState(false);
-  const firstQuestion = useRef('');
-  const [thread, setThread] = useState<number | null>(null);
-  const unread = letterDue(!!userId, data, today);
+  const [thread, setThread] = useState<number | null>(demo?-1:null);
+  const pending=useMemo(()=>unreadReplies(data.history),[data.history]);
+  const unread = letterDue(!!userId, data, today)||pending.has(-1);
   const received = (data.messages ?? []).filter(m => m.date === fmt(today) && contacts[m.id]);
+  for(const [id,t] of pending){
+    if(id<0)continue;
+    const index=received.findIndex(m=>m.id===id);
+    if(index!==-1)received.splice(index,1);
+    received.unshift({id,date:t.date,time:t.time,read:false});
+  }
   const latest = received.find(m => !m.read);
   const anyNew = unread || !!latest;
   const [messageDate, setMessageDate] = useState(() => {
     const requested = new URLSearchParams(location.search).get('tab');
-    return bok && requested === 'today' ? fmt(today) : '';
+    return demo || bok && requested === 'today' ? fmt(today) : '';
   });
-  const [landing, setLanding] = useState(modern && !direct && (bok || !userId));
+  const [landing, setLanding] = useState(!demo && modern && !direct && (bok || !userId));
   const messagesOpen = bok && messageDate === fmt(today);
   const sync = useAccountSave(userId, initial, version, data, setData, messagesOpen);
   const splitMessages = useMedia('(min-width: 768px)');
@@ -268,7 +283,12 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
     }), read };
     setData(d => ({ ...d, messages: deliver(d.messages ?? [], item) }));
   }
+  const responses=useBokReply(userId,messagesOpen?thread:null,(turn:ChatTurn)=>{
+    setData(d=>({...d,history:joinHistory(d.history,[turn])}));
+    if(!turn.source&&turn.unread&&!splitMessages)setThread(null);
+  });
   function readTopic(id: number) {
+    setData(d=>markSeen(d,id));
     if (id === -1 && unread) setData(d => ({ ...d, lastLetterRead:fmt(today) }));
     if (id >= 0) {
       const mail = received.find(m => m.id === id);
@@ -278,16 +298,19 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
     setThread(id);
     openFront(true);
   }
-  function showList() {
-    if(splitMessages)readTopic(data.history?.at(-1)?.sender??-1);
-    else {setThread(null);openFront(true)}
+  function showList(){
+    setThread(null);
+    openFront(true);
   }
-  // Direct links and switching from the phone layout also need a selected conversation.
+  // Do not silently clear unread previews when opening the wide layout.
   useEffect(()=>{
-    if(messagesOpen&&splitMessages&&thread===null)readTopic(data.history?.at(-1)?.sender??-1);
-  },[messagesOpen,splitMessages,thread]);
+    if(!messagesOpen||!splitMessages||thread!==null)return;
+    const last=data.history?.at(-1)?.sender??-1;
+    if(!pending.has(last)&&!(last===-1&&unread))setThread(last);
+    else if(!unread)setThread(-1);
+  },[messagesOpen,splitMessages,thread,pending,unread,data.history]);
   const frontPage = messagesOpen ? (
-    <MailLayout composing={thread===null} onQuestion={text=>{firstQuestion.current=text;readTopic(-1)}}>
+    <MailLayout composing={thread===null} onQuestion={(text,ai)=>responses.addTurn(consult(text,today,me,null,data.history?.at(-1)),ai?(data.history??[]):undefined)}>
       {(splitMessages || thread === null) && <Inbox selected={thread}/>}
       {thread !== null ? <BokMessages key={fmt(today) + thread} today={today} me={me} schedules={schedules} openDate={openDate}
         close={()=>setThread(null)} details={() => navigate('home')}
@@ -371,7 +394,7 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
     if (open && !detailShown) setSheetOpen(true);
   };
   const calendar = (
-    <Calendar highlight={highlight} onClear={() => setHighlight(new Set())} month={month} onMonth={(m) => {
+    <Calendar showIntro={bok && !front && !entry && tab === 'calendar'} highlight={highlight} onClear={() => setHighlight(new Set())} month={month} onMonth={(m) => {
       setMonth(m);
       setSelected(m.year === today.year && m.month === today.month ? today : { ...m, day: 1 });
     }} today={today} selected={selected} onSelect={select} field={field} onField={setField} mode={me ? mode : '일반'} onMode={setMode} me={me} schedules={schedules} />
@@ -381,10 +404,10 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   return (
     <MailContext.Provider value={{
       thread:thread ?? -1, history:data.history,
-      addTurn:turn=>setData(d=>({...d,history:joinHistory(d.history,[turn])})),
+      ...responses, pending, demo,
       storage:!userId?'guest':localOnly?'browser':'account',
       saving:sync.busy, failed:!!sync.error,
-      takeQuestion:()=>{const text=firstQuestion.current;firstQuestion.current='';return text}, list:received, unread, open:readTopic, request:sendTopic, showList }}>
+      list:received, unread, open:readTopic, showList }}>
       {bok ? <nav className="bok-tabs" aria-label="메뉴">
         <button type="button" data-unread={anyNew || undefined} aria-label={anyNew ? '오늘, 새 메시지' : '오늘 메시지'} aria-current={messagesOpen || intro ? 'page' : undefined} onClick={showList}>
           <BokIcon name="envelope" />오늘
@@ -423,7 +446,7 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
       <main className="app" hidden={front}>
         {modern ? (
           <div className="app-heading">
-            <button className="brand" onClick={() => openFront(false)}>복복모아</button>
+            <button className="brand" onClick={() => openFront(false)}>{bok && <img src={brand} width="32" height="32" alt=""/>}복복모아</button>
             <button onClick={() => setGuide(true)}>사용 방법</button>
             {!userId && !login && !editing && tab !== 'settings' && <button onClick={() => setLogin(true)}>로그인</button>}
           </div>

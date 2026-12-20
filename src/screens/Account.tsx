@@ -1,3 +1,4 @@
+import { CalendarIntro } from './CalendarIntro';
 import { type FormEvent, useEffect, useState } from 'react';
 import { type Feedback, canLogin, localOnly, listFeedback, sendFeedback, signIn, signOut, signUp, supabase } from '../account';
 
@@ -58,6 +59,7 @@ export function AccountGroup({ email, isCreator, creatorOn, onCreator, onGuest, 
       {onGuest && <p className="bk-purpose">{mode === 'login'
         ? <>로그인하면 매일 오늘의 점수와<br />행운의 아이템을 문자로 알려 줄게.</>
         : <>매일 앱에서 복찌의 문자를 받고<br />내 정보와 일정도 저장해 보세요.</>}</p>}
+      {onGuest && <CalendarIntro/>}
       {!canLogin ? <p className="h-note" role="status">여기서는 비회원으로만 둘러볼 수 있어요.</p> :
         <p className="ui-caption">{localOnly
           ? '이 브라우저에만 내 정보와 일정, 대화를 저장해요. 비밀번호를 잊거나 사이트 데이터를 지우면 복구할 수 없어요.'

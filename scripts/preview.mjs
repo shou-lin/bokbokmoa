@@ -31,3 +31,6 @@ const ready = new MutationObserver(() => {
 ready.observe(document.getElementById('root'), {childList:true, subtree:true});
 </script></body>`);
 writeFileSync('dist/복찌와-대화.html', chat);
+
+// A fixed date and guest-only state make the assessment reproducible without a server.
+writeFileSync('dist/복복모아-이사시연.html', app.replace('<html ', '<html data-demo="move" '));
