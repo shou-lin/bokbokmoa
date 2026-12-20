@@ -13,7 +13,7 @@ export const MailContext = createContext({
   thread: -1,
   history: undefined as ChatTurn[]|undefined,
   addTurn: (_turn:ChatTurn,_context?:ChatTurn[]):boolean=>false,
-  demo:false,sending:false, notice:'',
+  demo:false,loveDemo:false,sending:false, notice:'',
   storage:'guest' as 'guest'|'browser'|'account',
   saving:false,failed:false,
   pending:new Map<number,ChatTurn>(),

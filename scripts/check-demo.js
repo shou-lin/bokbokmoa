@@ -7,7 +7,7 @@ function assert(ok, message) {
   if (!ok) throw new Error(message);
 }
 
-async function check(width, height) {
+async function check(width, height, love) {
   frame.width = width;
   frame.height = height;
   const loaded = new Promise(resolve => { frame.onload = resolve; });
@@ -23,31 +23,50 @@ async function check(width, height) {
     el.click();
     await wait(190);
   };
-  for (let i = 0; !find('.moving-start') && i < 60; i++) await wait(100);
+  for (let i = 0; !find('.bk-entry') && i < 60; i++) await wait(100);
   await doc.fonts.ready;
+  assert(find('.bk-entry') && !find('.moving-start'), '첫 화면은 랜딩 페이지');
+  assert(!find('.bk-entry input[type=password]'), '오프라인 로그인 양식');
+  await click(find('.bk-entry .calendar-intro-link'));
+  assert(find('.calendar-intro[open]'), '달력 소개 열기');
+  await click(find('.calendar-intro header button'));
+  await click(find(love ? '.bk-entry .btn.primary' : '.bk-entry .guest-link'));
+  assert(find('.moving-start') && !find('.bk-entry'), '랜딩에서 복찌 대화로 이동');
   const candidates = () => Array.from(all('.bj-result').at(-1).querySelectorAll('button'))
     .map(el => el.innerText.match(/12월\s*(\d+)일/)[1]).join(',');
   await click(find('.moving-start'));
-  assert(candidates() === '19', '첫 추천');
-  await click(find('.moving-actions button:last-child'));
-  assert(candidates() === '19', '거절 후 원래 후보 유지');
-  await click(button('새 대화'));
-  await click(find('.moving-start'));
-  await click(find('.moving-actions button'));
-  assert(candidates() === '18,21,19', '동의 뒤 순위 또는 제외일');
+  if (love) {
+    await click(find('.pinned [data-sender="0"]'));
+    assert(find('.bj-log').innerText.includes('노래 한 곡'), '연애운 복찌의 답장');
+    await click(button('연애운과 금전운'));
+    if (!find('.bj-log')?.innerText.includes('가볍게 산책')) await click(find('.ask-bok'));
+    assert(find('.bj-log').innerText.includes('가볍게 산책'), '복찌의 복합 답장');
+    await click(button('데이트 날짜'));
+    assert(candidates() === '19,24' && find('.bj-result').innerText.includes('80점'), '종합 점수와 날짜');
+  } else {
+    assert(candidates() === '19', '첫 추천');
+    await click(find('.moving-actions button:last-child'));
+    assert(candidates() === '19', '거절 후 원래 후보 유지');
+    await click(button('새 대화'));
+    await click(find('.moving-start'));
+    await click(find('.moving-actions button'));
+    assert(candidates() === '18,21,19', '동의 뒤 순위 또는 제외일');
+  }
+  const title = love ? '저녁 산책' : 'QA이사';
+  const date = love ? '20261219' : '20261218';
   const bar = find('.message-bar input').getBoundingClientRect();
   assert(bar.bottom <= find('.bok-tabs').getBoundingClientRect().top + 1, '입력창과 탭 겹침');
-  assert(!doc.body.innerText.includes('QA이사'), '추천만으로 저장됨');
+  assert(!doc.body.innerText.includes(title), '추천만으로 저장됨');
   await click(all('.bj-result').at(-1).querySelector('button'));
-  assert(doc.body.innerText.includes('운세는 참고용') && doc.body.innerText.includes('손 없는 날'), '날짜 근거');
-  assert(!button('일정으로 저장') && !doc.body.innerText.includes('QA이사'), '선택만으로 저장됨');
+  assert(doc.body.innerText.includes('운세는 참고용') && doc.body.innerText.includes(love ? '황도일' : '손 없는 날'), '날짜 근거');
+  assert(!button('일정으로 저장') && !doc.body.innerText.includes(title), '선택만으로 저장됨');
   await click(button('이 날로 일정 추가'));
   const input = find('input[placeholder*="점심"]');
-  Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set.call(input, 'QA이사');
+  Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, 'value').set.call(input, title);
   input.dispatchEvent(new win.Event('input', {bubbles:true}));
   await wait(100);
   await click(button('일정으로 저장'));
-  assert(doc.body.innerText.includes('QA이사'), '저장한 일정 제목');
+  assert(doc.body.innerText.includes(title), '저장한 일정 제목');
   // Inspect the real export at the browser's download boundary, without downloading it.
   let event;
   const makeURL = win.URL.createObjectURL.bind(win.URL);
@@ -55,11 +74,11 @@ async function check(width, height) {
   win.HTMLAnchorElement.prototype.click = () => {};
   await click(button('캘린더에 넣기'));
   const file = await event.text();
-  assert(file.includes('DTSTART;VALUE=DATE:20261218') && file.includes('QA이사'), '내보낸 날짜 또는 제목');
-  log.textContent += width + ' × ' + height + '  통과   19일 유지 → 18·21·19일 → QA이사 20261218\n';
+  assert(file.includes('DTSTART;VALUE=DATE:' + date) && file.includes(title), '내보낸 날짜 또는 제목');
+  log.textContent += width + ' × ' + height + '  통과   ' + (love ? '연애운 → 산책 제안 → 19·24일' : '19일 유지 → 18·21·19일') + ' → ' + title + ' ' + date + '\n';
 }
 try {
-  for (const size of [[390,844],[834,1194],[1440,900]]) await check(...size);
+  for (const size of [[390,844],[834,1194],[1440,900]]) for (const love of [true, false]) await check(...size, love);
   log.textContent += '3개 크기에서 검증 완료';
 } catch (error) {
   log.textContent += '확인 필요  ' + error.message;

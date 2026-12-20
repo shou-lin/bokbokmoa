@@ -1,3 +1,4 @@
+import { demoMode } from './demo';
 import { useBokReply } from './useBokReply';
 import { consult } from './fortune/consult';
 import { joinHistory, markSeen, unreadReplies, type ChatTurn } from './conversations';
@@ -12,6 +13,7 @@ import brand from './assets/bokjji/brand.png';
 import { BokIcon } from './screens/BokIcon';
 import { ContactPhoto, Inbox, MailContext, MailLayout } from './screens/Inbox';
 import { contacts, deliver } from './fortune/inbox';
+import { CalendarIntro } from './screens/CalendarIntro';
 import { EntryLayout } from './screens/EntryLayout';
 import { dayInfo } from './fortune/date';
 import { dailyNote, letterDue } from './fortune/daily';
@@ -44,9 +46,11 @@ function introSeen() {
   }
 }
 
-const demo=document.documentElement.dataset.demo==='move'||new URLSearchParams(location.search).get('demo')==='move';
+const demo = !!demoMode;
+const demoDate = parseYMD('2026-12-18');
 export function App() {
-  if(demo)return <Workspace initial={emptyData()}/>;
+  if (demoMode === 'love') return <SignedOut />;
+  if (demo) return <Workspace initial={emptyData()} startInChat />;
   return <AccountApp/>;
 }
 function AccountApp() {
@@ -57,13 +61,21 @@ function AccountApp() {
 }
 
 function SignedOut() {
-  const [guest, setGuest] = useState(false);
+  const [guest, setGuest] = useState<'home' | 'chat' | 'move' | null>(null);
   const params = new URLSearchParams(location.search);
-  if (document.documentElement.dataset.bok && !guest && !params.has('comparison') && !params.has('tab')) {
-    return <EntryLayout><article>
+  if (!guest && (demoMode === 'love' || (document.documentElement.dataset.bok && !params.has('comparison') && !params.has('tab')))) {
+    return <EntryLayout initialDate={demoMode === 'love' ? demoDate : undefined}><article>
       <strong>복복모아</strong>
       <div className="bk-welcome" aria-hidden="true"><BokStage play={-1} setPlay={()=>{}} welcome/></div>
-      <AccountGroup isCreator={false} creatorOn={false} onCreator={() => {}} onGuest={() => setGuest(true)} />
+      {demoMode === 'love' ? <form onSubmit={event => { event.preventDefault(); setGuest('chat'); }}>
+        <h2 className="h-display">안녕, 난 복찌야!</h2>
+        <p className="bk-purpose">좋아하는 사람에게 먼저 연락해 볼까?<br />첫마디부터 데이트 날짜까지 같이 생각해 보자.</p>
+        <CalendarIntro />
+        <p className="ui-caption">비회원 시연 · 2026년 12월 18일 기준<br />새로고침하면 처음으로 돌아와.</p>
+        <button className="btn primary" type="submit">복찌에게 문자하기</button>
+        <button className="btn secondary" type="button" onClick={() => setGuest('home')}>홈 둘러보기</button>
+        <button className="guest-link" type="button" onClick={() => setGuest('move')}>이삿날 조건 비교하기</button>
+      </form> : <AccountGroup isCreator={false} creatorOn={false} onCreator={() => {}} onGuest={() => setGuest('home')} />}
     </article></EntryLayout>;
   }
   const initial = emptyData();
@@ -71,7 +83,7 @@ function SignedOut() {
     initial.profile = { birthDate: '2001-12-01', calendar: 'solar', isLeapMonth: false, birthTime: '02:52' };
     initial.schedules = [{ id: 'sample', title: '새집 이사', date: fmt(addDays(todayKST(), 7)), kind: '이사', createdAt: '' }];
   }
-  return <Workspace initial={initial} />;
+  return <Workspace initial={initial} startInChat={guest === 'chat' || guest === 'move'} loveDemo={demoMode === 'love' && guest !== 'move'} />;
 }
 
 function AccountStatus({ error, retry }: { error?: string; retry?: () => void }) {
@@ -121,8 +133,8 @@ function SignedIn({ id, email }: { id: string; email?: string }) {
   return <Workspace userId={id} email={email} initial={row?.payload ?? emptyData()} version={row?.version ?? 0} />;
 }
 
-function Workspace({ initial, userId, email, version = 0 }: { initial: UserData; userId?: string; email?: string; version?: number }) {
-  const [today, setToday] = useState(()=>demo?parseYMD('2026-12-18'):todayKST());
+function Workspace({ initial, userId, email, version = 0, startInChat = false, loveDemo = false }: { loveDemo?: boolean; startInChat?: boolean; initial: UserData; userId?: string; email?: string; version?: number }) {
+  const [today, setToday] = useState(() => demo ? demoDate : todayKST());
   useEffect(() => {
     if(demo)return;
     const refresh = () => {
@@ -155,7 +167,7 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   const direct = new URLSearchParams(location.search).has('tab');
   const bok = !!document.documentElement.dataset.bok;
   const [weekOpen,setWeekOpen] = useState(false);
-  const [thread, setThread] = useState<number | null>(demo?-1:null);
+  const [thread, setThread] = useState<number | null>(startInChat ? -1 : null);
   const pending=useMemo(()=>unreadReplies(data.history),[data.history]);
   const unread = letterDue(!!userId, data, today)||pending.has(-1);
   const received = (data.messages ?? []).filter(m => m.date === fmt(today) && contacts[m.id]);
@@ -169,9 +181,9 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   const anyNew = unread || !!latest;
   const [messageDate, setMessageDate] = useState(() => {
     const requested = new URLSearchParams(location.search).get('tab');
-    return demo || bok && requested === 'today' ? fmt(today) : '';
+    return startInChat || (bok && requested === 'today') ? fmt(today) : '';
   });
-  const [landing, setLanding] = useState(!demo && modern && !direct && (bok || !userId));
+  const [landing, setLanding] = useState(!startInChat && modern && !direct && (bok || !userId));
   const messagesOpen = bok && messageDate === fmt(today);
   const sync = useAccountSave(userId, initial, version, data, setData, messagesOpen);
   const splitMessages = useMedia('(min-width: 768px)');
@@ -404,7 +416,7 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   return (
     <MailContext.Provider value={{
       thread:thread ?? -1, history:data.history,
-      ...responses, pending, demo,
+      ...responses, pending, demo, loveDemo,
       storage:!userId?'guest':localOnly?'browser':'account',
       saving:sync.busy, failed:!!sync.error,
       list:received, unread, open:readTopic, showList }}>

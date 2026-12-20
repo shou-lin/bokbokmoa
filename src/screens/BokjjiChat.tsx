@@ -13,6 +13,8 @@ import type { Saju } from '../fortune/personal';
 import { MessageEffect } from './MessageEffect';
 import './chat.css';
 
+const firstMessage = '좋아하는 사람이 생겼는데, 오늘 먼저 연락해도 될까?';
+const lovePrompts = [['첫 연락', firstMessage], ['연애운과 금전운', '연애운과 금전운 둘 다 궁금해'], ['데이트 날짜', '데이트하기 좋은 날은 언제야?']];
 const prompts = [
   ['오늘의 운세','오늘 운세는 어때?'],
   ['내일 점수','내일 점수는 어때?'],
@@ -98,8 +100,8 @@ export function BokjjiChat({ today, me, openDate, inbox }: Props) {
           {inbox ? inbox.content : <p>안녕! 좋은 날을 모으는 복찌예요.<br />오늘 운세가 궁금해요?<br />내일 점수와 행운의 색도 물어보세요.</p>}
           <small>{inbox ? (box.list.find(m => m.id === sender)?.time ?? '오늘') + ' · 읽음' : start}</small>
         </div></div>
-        {inbox && sender===-1 && !turns.length && <button type="button" className="moving-start" onClick={()=>send(box.demo?exampleMove:'이사할 날을 찾고 싶어')}>
-          {box.demo?'시연 시작 · 12월 24일까지 주말 이사':'복찌와 이삿날 고르기'}　›
+        {inbox && sender===-1 && !turns.length && <button type="button" className="moving-start" onClick={()=>send(box.loveDemo ? firstMessage : box.demo ? exampleMove : '이사할 날을 찾고 싶어')}>
+          {box.loveDemo?'오늘 먼저 연락해도 될까?':box.demo?'시연 시작 · 12월 24일까지 주말 이사':'복찌와 이삿날 고르기'}　›
         </button>}
         {turns.map(({id,question,reply,time,target,fromDefault,date,source,agent},idx) => <div key={id}>
           {date!==(turns[idx-1]?.date??fmt(today))&&<div className="bj-today">{date}</div>}
@@ -126,7 +128,7 @@ export function BokjjiChat({ today, me, openDate, inbox }: Props) {
         </div>)}
       </div>
       {box.demo&&inbox&&<div className="moving-demo">시연 기준일 2026. 12. 18.　·　비회원</div>}
-      <div className="bj-quick">{(inbox ? [['고마워, 복찌야', '고마워, 복찌야'], ['연애운','오늘 연애운 어때?'], ['금전운','오늘 금전운은?'], ['둘 다','연애운과 금전운 둘 다 궁금해']] : prompts).map(([title,q]) => <button key={title} type="button" onClick={() => send(q)}>{title}</button>)}</div>
+      <div className="bj-quick">{(inbox && box.loveDemo ? lovePrompts : inbox ? [['고마워, 복찌야', '고마워, 복찌야'], ['연애운','오늘 연애운 어때?'], ['금전운','오늘 금전운은?'], ['둘 다','연애운과 금전운 둘 다 궁금해']] : prompts).map(([title,q]) => <button key={title} type="button" onClick={() => send(q)}>{title}</button>)}</div>
       <form className="message-bar" onSubmit={e => { e.preventDefault(); send(draft); }}>
         <input aria-label="메시지" placeholder={inbox ? (contacts[sender]?.name ?? '복찌')+'에게 답장' : '복찌에게 물어보세요'} maxLength={240} autoComplete="off" enterKeyHint="send"
           value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{ if (e.key==='Enter' && e.nativeEvent.isComposing) e.preventDefault(); }} />

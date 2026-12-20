@@ -1,3 +1,4 @@
+import { demoMode } from './demo';
 // 이메일·비밀번호 로그인(Supabase). 로그인하면 생년월일시를 서버에 두어 다른 기기에서도 다시 넣지 않게 하고,
 // 로그인한 사람만 제작자에게 피드백을 보낼 수 있다. 읽기 권한은 DB 정책(supabase/bokbok.sql)이 제작자 이메일로 막는다.
 import { browserAccounts } from './localAccount';
@@ -7,7 +8,7 @@ import type { UserData } from './storage';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-const comparison = new URLSearchParams(location.search).has('comparison') || new URLSearchParams(location.search).get('demo')==='move' || document.documentElement.dataset.demo==='move';
+const comparison = new URLSearchParams(location.search).has('comparison') || !!demoMode;
 export const supabase = url && key && !comparison ? createClient(url, key, { auth: { storageKey: 'bokbokmoa.auth' } }) : null;
 
 export const localOnly = !comparison && !url && !key && (import.meta.env.DEV || location.protocol === 'file:' || (location.href === 'about:srcdoc' && document.baseURI.startsWith('file:')));

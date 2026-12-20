@@ -33,16 +33,17 @@ ready.observe(document.getElementById('root'), {childList:true, subtree:true});
 writeFileSync('dist/복찌와-대화.html', chat);
 
 // Keep the guest demonstration independent of fonts, auth and model services.
-const demo = app.replace('<html ', '<html data-demo="move" ')
+const demo = app.replace('<html ', '<html data-demo="love" ')
   .replace(/<link [^>]*href="https?:[^>]*>/g, '')
   .replace('<head>', `<head><meta http-equiv="Content-Security-Policy" content="connect-src 'none'">`);
+writeFileSync('dist/복복모아-시연.html', demo);
 writeFileSync('dist/복복모아-이사시연.html', demo);
 const checks = readFileSync('scripts/check-demo.js', 'utf8');
 writeFileSync('dist/복복모아-시연검사.html', `<!doctype html><html lang="ko">
-<meta charset="utf-8"><title>복복모아 이삿날 검증</title>
+<meta charset="utf-8"><title>복복모아 시연 검증</title>
 <style>body{background:#faf7ef;color:#174d3c;margin:24px;font:18px system-ui}
 pre{font:inherit;line-height:1.8;white-space:pre-wrap}iframe{border:1px solid #dadacc}</style>
-<h1>이삿날 추천과 일정 파일 검사</h1><pre role="status"></pre>
+<h1>데이트와 이삿날 추천 검사</h1><pre role="status"></pre>
 <iframe title="화면 크기별 시연"></iframe>
 <script type="application/json" id="demo">${JSON.stringify(demo).replaceAll('<','\\u003c')}</script>
 <script type="module">${checks}</script></html>`);
