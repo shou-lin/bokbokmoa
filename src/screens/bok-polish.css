@@ -158,3 +158,12 @@ html[data-bok][data-theme="almanac"] {
   & .calendar-intro dd {margin:5px 0 0}
   & .calendar-intro small {display:block; font-size:.8125rem; line-height:1.6; color:var(--sub)}
 }
+
+/* 좋은 날 검색 결과에서 요약, 달력 버튼, 추천 날짜, 재선택 버튼 사이의 간격을 맞춘다. */
+html[data-bok][data-theme="almanac"] .cols-finder[data-shown] > .p-top {
+  & > .h-note + .h-note { margin-top:4px; }
+  & > .mini-btn { display:block; margin-block:16px; }
+  & > div:has(> .pick-row) { margin-bottom:16px; }
+  & .pick-row { padding-block:0; }
+  & > .btn.narrow-only { margin-block:16px 0; }
+}
