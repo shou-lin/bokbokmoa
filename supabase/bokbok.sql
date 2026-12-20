@@ -39,3 +39,27 @@ drop policy if exists "bokbok feedback: creator reads" on public.bokbok_feedback
 create policy "bokbok feedback: creator reads" on public.bokbok_feedback
   for select to authenticated
   using ((auth.jwt() ->> 'email') = 'shourim01@korea.ac.kr');
+
+-- 로그인한 사람의 프로필과 일정. version으로 다른 기기의 변경을 덮어쓰지 않게 한다.
+create table if not exists public.bokbok_accounts (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  payload jsonb not null check (jsonb_typeof(payload) = 'object' and jsonb_typeof(payload -> 'schedules') = 'array'),
+  version integer not null default 1 check (version > 0)
+);
+alter table public.bokbok_accounts enable row level security;
+revoke all on public.bokbok_accounts from anon;
+grant select, insert, update, delete on public.bokbok_accounts to authenticated;
+drop policy if exists "bokbok accounts: own row" on public.bokbok_accounts;
+create policy "bokbok accounts: own row" on public.bokbok_accounts
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- 기존 프로필이 있다면 최초 한 번만 복사한다.
+insert into public.bokbok_accounts (user_id, payload)
+select user_id, jsonb_build_object(
+  'profile', jsonb_strip_nulls(jsonb_build_object('birthDate', birth_date, 'calendar', calendar,
+    'isLeapMonth', is_leap_month, 'birthTime', birth_time)),
+  'schedules', '[]'::jsonb, 'onboarded', true)
+from public.bokbok_profiles on conflict (user_id) do nothing;
+
+revoke all on public.bokbok_feedback from anon, authenticated;
+grant select, insert (message) on public.bokbok_feedback to authenticated;
