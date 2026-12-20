@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CREATOR_EMAIL, saveAccount, supabase, signOut, useSession } from './account';
 import { type Profile, sajuOf } from './fortune/personal';
 import { type Field, gradeOfAverage, scoreDay } from './fortune/score';
@@ -6,7 +6,7 @@ import { buildIcs, openIcs } from './ics';
 import { useAccountLoad, useAccountSave } from './useAccountData';
 import { BokStage } from './screens/BokStage';
 import { BokIcon } from './screens/BokIcon';
-import { ContactPhoto, Inbox, MailContext } from './screens/Inbox';
+import { ContactPhoto, Inbox, MailContext, MailLayout } from './screens/Inbox';
 import { contacts, deliver } from './fortune/inbox';
 import { EntryLayout } from './screens/EntryLayout';
 import { dayInfo } from './fortune/date';
@@ -146,6 +146,7 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   const direct = new URLSearchParams(location.search).has('tab');
   const bok = !!document.documentElement.dataset.bok;
   const [weekOpen,setWeekOpen] = useState(false);
+  const firstQuestion = useRef('');
   const [thread, setThread] = useState<number | null>(null);
   const unread = letterDue(!!userId, data, today);
   const received = (data.messages ?? []).filter(m => m.date === fmt(today) && contacts[m.id]);
@@ -278,17 +279,17 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   }
   function showList() { setThread(null); openFront(true); }
   const frontPage = messagesOpen ? (
-    <div className="mail-layout">
+    <MailLayout composing={thread===null} onQuestion={text=>{firstQuestion.current=text;readTopic(-1)}}>
       {(splitMessages || thread === null) && <Inbox home={() => openFront(false)} selected={thread}/>}
       {thread !== null ? <BokMessages key={fmt(today) + thread} today={today} me={me} schedules={schedules} openDate={openDate}
         close={showList} details={() => navigate('home')}
         original={() => { navigate('home'); setIntro(true); }} /> :
         splitMessages && <section className="mail-empty">
           <button onClick={()=>readTopic(-1)}><ContactPhoto id={-1}/>
-            <strong>기본 복찌에게 물어보기</strong>
+            <strong>복찌에게 물어보기</strong>
             <span>{unread ? '오늘의 운세 문자가 도착했어.' : '어떤 복찌에게 물어볼지 고민되면 나한테 말해 줘.'}</span></button>
         </section>}
-    </div>
+    </MailLayout>
   ) : bok && !weekOpen ? (
     <BokHome key={fmt(today)} today={today} unread={anyNew} messages={showList}
       me={me} signedIn={!!userId} go={navigate} week={() => setWeekOpen(true)}
@@ -370,7 +371,7 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   const detail = <DayDetail signedIn={!!userId} key={fmt(selected)} date={selected} me={calMe} field={field} schedules={schedules} onAdd={addSchedule} onExport={exportSchedule} />;
 
   return (
-    <MailContext.Provider value={{ thread:thread ?? -1, list:received, unread, open:readTopic, request:sendTopic, showList }}>
+    <MailContext.Provider value={{ thread:thread ?? -1, takeQuestion:()=>{const text=firstQuestion.current;firstQuestion.current='';return text}, list:received, unread, open:readTopic, request:sendTopic, showList }}>
       {bok ? <nav className="bok-tabs" aria-label="메뉴">
         <button type="button" data-unread={anyNew || undefined} aria-label={anyNew ? '오늘, 새 메시지' : '오늘 메시지'} aria-current={messagesOpen || intro ? 'page' : undefined} onClick={showList}>
           <BokIcon name="envelope" />오늘

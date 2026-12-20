@@ -6,6 +6,7 @@ import { answer, dayLabel } from '../fortune/chat';
 import { fmt, type YMD } from '../fortune/date';
 import { scoreRange, type Field } from '../fortune/score';
 import type { Saju } from '../fortune/personal';
+import { MessageEffect } from './MessageEffect';
 import './chat.css';
 
 const prompts = [
@@ -57,12 +58,19 @@ export function BokjjiChat({ today, me, openDate, inbox }: Props) {
       turn.fromDefault = true;
     } else if (document.documentElement.dataset.bok && !reply.days.length && !/고마워|고맙|감사/.test(question)) {
       turn.fromDefault = true;
-      reply.text = '기본 복찌가 들어줄게. 어떤 상황이 제일 신경 쓰여? 오늘의 연애운이나 금전운처럼 궁금한 주제를 말해 줘.';
+      reply.text = '복찌가 들어줄게. 어떤 상황이 제일 신경 쓰여? 오늘의 연애운이나 금전운처럼 궁금한 주제를 말해 줘.';
     }
     if (sender >= 0 && target === -1 && !/고마워|고맙|감사/.test(question)) turn.fromDefault = true;
     setTurns(list => [...list, turn]);
     setDraft('');
   }
+  // Only consume a question submitted from the inbox once, including in StrictMode.
+  useEffect(() => {
+    if (inbox && sender === -1) {
+      const question = box.takeQuestion();
+      if (question) send(question);
+    }
+  }, [sender]);
   useEffect(() => {
     const el = log.current;
     if (el) el.scrollTop = turns.length ? el.scrollHeight : 0;
@@ -89,11 +97,12 @@ export function BokjjiChat({ today, me, openDate, inbox }: Props) {
       <header>
         <button type="button" aria-label="대화 닫기" onClick={inbox ? inbox.close : () => modal.current?.close()}>‹</button>
         <ContactPhoto id={sender}/>
-        <div><strong>{contacts[sender]?.name ?? '기본 복찌'}</strong><small>{contacts[sender] ? '오늘의 운세' : '운세 달력 도우미'}{me && ' · 내 사주 반영'}</small></div>
+        <div><strong>{contacts[sender]?.name ?? '복찌'}</strong><small>{contacts[sender] ? '오늘의 운세' : '운세 달력 도우미'}{me && ' · 내 사주 반영'}</small></div>
         {inbox && !turns.length ? <button type="button" onClick={inbox.original}>옛 문자</button> :
           <button type="button" onClick={reset} disabled={!turns.length && !draft}>새 대화</button>}
       </header>
       <div ref={log} className="bj-log" role="log" aria-label="대화 내용" aria-live="polite">
+        {inbox && <MessageEffect key={sender} sender={sender}/>}
         <div className="bj-today">{dayLabel(today, week[0].info.weekday)}</div>
         <div className="bj-in"><Avatar /><div><b>복찌</b>
           {inbox ? inbox.content : <p>안녕! 좋은 날을 모으는 복찌예요.<br />오늘 운세가 궁금해요?<br />내일 점수와 행운의 색도 물어보세요.</p>}
@@ -102,7 +111,7 @@ export function BokjjiChat({ today, me, openDate, inbox }: Props) {
         {turns.map(({question,reply,time,target,fromDefault},idx) => <div key={idx}>
           <div className="bj-out"><small>{time}</small><p>{question}</p></div>
           <div className="bj-in"><Avatar /><div><b>복찌</b>
-            {fromDefault && sender >= 0 && <small className="default-sender"><ContactPhoto id={-1}/> 기본 복찌</small>}
+            {fromDefault && sender >= 0 && <small className="default-sender"><ContactPhoto id={-1}/> 복찌</small>}
             {target !== undefined ? <button type="button" className="new-message" onClick={() => {
               modal.current?.close(); box.open(target);
             }}><ContactPhoto id={target}/><span>{reply.text}<small>눌러서 확인하기　›</small></span></button> : <p>{reply.text}</p>}
@@ -118,7 +127,7 @@ export function BokjjiChat({ today, me, openDate, inbox }: Props) {
         </div>)}
       </div>
       <div className="bj-quick">{(inbox ? [['고마워, 복찌야', '고마워, 복찌야'], ['연애운','오늘 연애운 어때?'], ['금전운','오늘 금전운은?'], ['둘 다','연애운과 금전운 둘 다 궁금해']] : prompts).map(([title,q]) => <button key={title} type="button" onClick={() => send(q)}>{title}</button>)}</div>
-      <form onSubmit={e => { e.preventDefault(); send(draft); }}>
+      <form className="message-bar" onSubmit={e => { e.preventDefault(); send(draft); }}>
         <input aria-label="메시지" placeholder={inbox ? (contacts[sender]?.name ?? '복찌')+'에게 답장' : '복찌에게 물어보세요'} maxLength={240} autoComplete="off" enterKeyHint="send"
           value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{ if (e.key==='Enter' && e.nativeEvent.isComposing) e.preventDefault(); }} />
         <button type="submit" aria-label="보내기" disabled={!draft.trim()}>↑</button>

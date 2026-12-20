@@ -11,7 +11,7 @@ describe('문자 담당 복찌', () => {
       expect(c.name).toBe(c.label + ' 복찌');
     }
   });
-  it('모호한 질문과 복합 질문은 기본 복찌가 맡는다', () => {
+  it('모호한 질문과 복합 질문은 복찌가 맡는다', () => {
     for (const q of ['어떻게 하지?', '연애운이랑 금전운 둘 다', '시험과 면접', '내일은?', '연애운 말고']) expect(classify(q)).toBe(-1);
     const text = combinedReply('연애운이랑 금전운', {year:2026,month:12,day:20});
     expect(text).toContain('연애운');

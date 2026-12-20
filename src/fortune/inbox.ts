@@ -47,7 +47,7 @@ export function topicText(id: number, date: YMD, branch?: string) {
   return { intro: topic.notes[index % 3], tip: topic.tips[Math.floor(index / 3) % 3] };
 }
 
-// 여러 가지가 섞이면 기본 복찌가 답한다. 별도의 문자 알림을 여러 개 만들지 않는다.
+// 여러 가지가 섞이면 복찌가 답한다. 별도의 문자 알림을 여러 개 만들지 않는다.
 export function combinedReply(question: string, date: YMD, branch?: string) {
   const q = question.replace(/\s/g,'').replace(/남자친구|여자친구/g,'애인');
   const hits = contacts.flatMap((c, i) => c.words.test(q) ? [i] : []);
