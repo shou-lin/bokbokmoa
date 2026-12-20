@@ -8,8 +8,6 @@ export function AccountGroup({ email, isCreator, creatorOn, onCreator }: { email
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
-  if (!supabase) return null;
-
   if (email) {
     return (
       <>
@@ -17,7 +15,10 @@ export function AccountGroup({ email, isCreator, creatorOn, onCreator }: { email
         <div className="group">
           <div className="row">
             <span className="grow ellipsis">{email}</span>
-            <button type="button" className="mini-btn" onClick={() => signOut()}>
+            <button type="button" className="mini-btn" onClick={async () => {
+              const error = await signOut();
+              if (error) setMessage(error);
+            }}>
               로그아웃
             </button>
           </div>
@@ -28,43 +29,49 @@ export function AccountGroup({ email, isCreator, creatorOn, onCreator }: { email
             </label>
           )}
         </div>
-        <p className="ui-caption">로그인해 두면 다른 기기에서도 생년월일시를 다시 넣지 않아도 돼요.</p>
+        {message && <p className="h-note" role="alert">{message}</p>}
+        <p className="ui-caption">다른 기기에서 같은 계정으로 로그인하면 생년월일시와 일정을 불러와요.</p>
       </>
     );
   }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!supabase) return;
     setBusy(true);
     setMessage('');
     const r = mode === 'login' ? await signIn(form.email.trim(), form.password) : await signUp(form.email.trim(), form.password);
     setBusy(false);
+    if (r.ok) setForm({ ...form, password: '' });
     setMessage(r.ok ? (r.note ?? '') : r.error);
   };
 
   return (
     <form onSubmit={submit}>
-      <p className="ui-caption">계정 · 로그인하면 내 정보를 기억하고 제작자에게 피드백을 보낼 수 있어요</p>
+      <h2 className="h-display">{mode === 'login' ? '로그인' : '회원가입'}</h2>
+      {!supabase && <p className="h-note" role="status">계정 서버에 연결되지 않아 지금은 비회원으로만 쓸 수 있어요.</p>}
+      <p className="ui-caption">로그인 후 입력한 생년월일시와 일정을 다른 기기에서도 불러올 수 있어요. 비회원 정보는 옮겨지지 않아요.</p>
       <div className="group">
         <label className="row">
           <span>이메일</span>
-          <input type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" />
+          <input disabled={!supabase} type="email" autoComplete="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="name@example.com" />
         </label>
         <label className="row">
           <span>비밀번호</span>
-          <input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={6} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="6자 이상" />
+          <input disabled={!supabase} type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={6} required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="6자 이상" />
         </label>
       </div>
       <p className="ui-caption" role="status">
         {message}
       </p>
-      <button className="btn primary" type="submit" disabled={busy}>
+      <button className="btn primary" type="submit" disabled={busy || !supabase}>
         {busy ? '잠시만요…' : mode === 'login' ? '로그인' : '가입하기'}
       </button>
       <button
         className="btn secondary"
         type="button"
         onClick={() => {
+          setForm({ ...form, password: '' });
           setMode(mode === 'login' ? 'signup' : 'login');
           setMessage('');
         }}

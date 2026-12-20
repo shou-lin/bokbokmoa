@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { type Profile, sajuOf, ZODIAC } from '../fortune/personal';
 import { Segmented, Sheet } from '../ui';
 
-export function Onboarding({ initial, onDone, onSkip }: { initial: Profile | null; onDone: (p: Profile) => void; onSkip: () => void }) {
+export function Onboarding({ initial, email, onLogin, onDone, onSkip }: { email?: string; onLogin: () => void; initial: Profile | null; onDone: (p: Profile) => void; onSkip: () => void }) {
   const [calendar, setCalendar] = useState<'양력' | '음력'>(initial?.calendar === 'lunar' ? '음력' : '양력');
   const [birthDate, setBirthDate] = useState(initial?.birthDate ?? '');
   const [isLeapMonth, setLeap] = useState(initial?.isLeapMonth ?? false);
@@ -51,7 +51,8 @@ export function Onboarding({ initial, onDone, onSkip }: { initial: Profile | nul
         )}
       </div>
       <p className="h-body">{preview ? `→ ${preview}` : ' '}</p>
-      <p className="ui-caption">생년월일시는 이 기기에만 저장되고 서버로 보내지 않아요. 성별은 받지 않아요.</p>
+      <p className="ui-caption">{email ? '입력한 생년월일시는 로그인한 계정에 저장돼요.' : '비회원 정보는 새로고침하면 사라져요. 계속 쓰려면 먼저 로그인해 주세요.'}</p>
+      {!email && <button type="button" className="btn secondary" onClick={onLogin}>로그인 · 회원가입</button>}
       <button className="btn primary" type="button" disabled={!valid || preview.startsWith('없는')} onClick={() => onDone(profile)}>
         {initial ? '저장하기' : '이대로 시작하기'}
       </button>

@@ -1,0 +1,61 @@
+.bj-avatar { display:block; position:relative; overflow:hidden; width:42px; height:42px; border-radius:50%; background:#f9e3bd; flex:none; }
+.bj-avatar img { position:absolute; left:-28%; top:1%; width:170%; max-width:none; }
+.bj-trigger { display:flex; align-items:center; gap:10px; color:#175739; width:100%; background:#e5f0e4; border:0; border-radius:16px; font:650 16px var(--font-ui); padding:8px 16px 8px 10px; margin:12px 0; }
+.bj-trigger > :last-child { margin-left:auto; font-size:24px; }
+html:has(.bj-chat[open]) { overflow:hidden; }
+dialog.bj-chat {
+  --forest:#146444; --muted:#73543c;
+  width:min(100%,490px); height:min(100dvh,874px); max-width:100%; max-height:100dvh;
+  border:0; padding:0; margin:auto; border-radius:24px; color:#48301f; background:#f8f4eb; overflow:hidden;
+  font:400 15px/1.55 var(--font-ui); letter-spacing:-.025em; word-break:keep-all;
+}
+.bj-chat[open] { display:flex; flex-direction:column; }
+.bj-chat::backdrop { background:#172c25a6; }
+.bj-chat button { background:transparent; border:0; font:inherit; font-weight:650; letter-spacing:inherit; color:var(--forest); min-height:44px; }
+.bj-chat button:disabled { opacity:.55; }
+.bj-chat button:not(:disabled):hover,.bj-trigger:hover { filter:brightness(.94); }
+.bj-chat header { display:flex; align-items:center; gap:8px; padding:max(var(--safe-top),21px) 14px 20px 8px; background:white; flex:none; }
+.bj-chat header .bj-avatar { width:48px; height:48px; }
+.bj-chat header button:first-child { width:44px; font:36px/1 var(--font-ui); color:inherit; }
+.bj-chat header strong { font-size:19px; line-height:1.3; }
+.bj-chat header button:last-child { margin-left:auto; font-size:14px; }
+.bj-chat small { font-size:12px; color:var(--muted); display:block; }
+.bj-chat header small { font-size:13px; }
+.bj-log { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 17px 14px; }
+.bj-today { text-align:center; color:var(--muted); font-size:13px; margin:23px 0 19px; }
+.bj-in,.bj-out { display:flex; gap:10px; align-items:flex-start; }
+.bj-in > div { max-width:min(100% - 52px,300px); min-width:0; }
+.bj-in b { font-size:14px; }
+.bj-in p,.bj-out p { padding:12px 15px; background:white; margin:6px 0 4px; border-radius:5px 18px 18px; overflow-wrap:anywhere; }
+.bj-out { justify-content:flex-end; align-items:flex-end; margin:22px 0; }
+.bj-out p { max-width:76%; color:white; background:var(--forest); border-radius:18px 5px 18px 18px; white-space:pre-wrap; }
+.bj-out small { padding-bottom:6px; }
+.bj-result { margin:8px 0 5px; background:white; padding:12px 14px 6px; border-radius:18px; }
+.bj-result b { color:var(--muted); font-size:13px; }
+.bj-result button { display:flex; gap:6px; align-items:center; justify-content:space-between; width:100%; padding:0; color:inherit; font-size:15px; }
+.bj-result button + button { border-top:1px solid #eee9e1; }
+.bj-result strong { color:var(--forest); white-space:nowrap; }
+.bj-quick { display:flex; padding:12px 14px 16px; gap:6px; }
+.bj-quick button { background:#e0eddf; border-radius:24px; flex:1; padding:0 2px; font-size:clamp(13px,3.7vw,15px); }
+.bj-chat form { padding:12px 16px max(16px,var(--safe-bottom)); display:grid; grid-template-columns:1fr 50px; gap:10px; background:white; }
+.bj-chat input { min-width:0; padding:0 16px; border:none; border-radius:25px; font:16px var(--font-ui); background:#f5f3ed; color:inherit; }
+.bj-chat form button { height:50px; color:white; background:var(--forest); border-radius:50%; font-size:25px; }
+.bj-chat form small { grid-column:1/-1; text-align:center; }
+@media(max-width:540px) { dialog.bj-chat { border-radius:0; height:100dvh; } }
+@media(max-height:580px) {
+  .bj-chat header,.bj-quick,.bj-chat form { padding-block:5px; }
+  .bj-chat form small { display:none; }
+}
+@media (pointer:coarse) {
+  dialog.bj-chat {
+    top:var(--visible-top,0px);
+    bottom:calc(100dvh - var(--visible-height,100dvh) - var(--visible-top,0px));
+    max-height:var(--visible-height,100dvh);
+  }
+}
+@media (max-height:860px) {
+  .bj-chat header { padding-block:max(12px,var(--safe-top)) 12px; }
+  .bj-today { margin:14px 0; }
+  .bj-out { margin:14px 0; }
+  .bj-quick { padding-block:8px; }
+}

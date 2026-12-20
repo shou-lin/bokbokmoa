@@ -23,6 +23,8 @@ export function Calendar(props: {
   onMode: (m: Mode) => void;
   me?: Saju;
   schedules: Schedule[];
+  highlight: Set<string>;
+  onClear: () => void;
 }) {
   const { month, today, selected, field, mode, me } = props;
   const first: YMD = { ...month, day: 1 };
@@ -58,7 +60,7 @@ export function Calendar(props: {
   };
 
   return (
-    <div>
+    <div className="calendar-panel">
       <div className="cal-head">
         <h2 className="h-display">
           {month.year}년 {month.month}월
@@ -70,6 +72,12 @@ export function Calendar(props: {
       </div>
       {me && <Segmented label="점수 기준" options={['일반', '나'] as const} value={mode} onChange={props.onMode} />}
       <Segmented label="분야" options={FIELDS} value={field} onChange={props.onField} />
+      {props.highlight.size > 0 && (
+        <div className="search-legend">
+          <span className="h-note">좋은 날 찾기 · 검색한 {props.highlight.size}일</span>
+          <button type="button" className="mini-btn" onClick={props.onClear}>표시 지우기</button>
+        </div>
+      )}
       <div ref={grid} className="cal-grid" role="group" aria-label={`${month.month}월 운세 달력, 화살표 키로 날짜 이동`} onKeyDown={onKey}>
         {['일', '월', '화', '수', '목', '금', '토'].map((w) => (
           <div key={w} className="cal-wd" aria-hidden="true">{w}</div>
@@ -82,9 +90,9 @@ export function Calendar(props: {
           const lr = leadRule(r.sources.filter((s) => s.id !== 'me').flatMap((s) => s.rules));
           const isSel = key === fmt(selected);
           const isToday = key === fmt(today);
-          const cls = ['cal-cell', gradeClass[g], isToday ? 'today' : '', isSel ? 'selected' : ''].join(' ');
+          const cls = ['cal-cell', props.highlight.has(key) ? 'searched' : '', gradeClass[g], isToday ? 'today' : '', isSel ? 'selected' : ''].join(' ');
           const summary = `${r.info.date.month}/${r.info.date.day} 평균 ${v}점 (${g})` + r.sources.map((s) => ` · ${SOURCES[s.id].label} ${s.scores[field]}`).join('');
-          const spoken = `${isToday ? '오늘, ' : ''}${summary}${scheduled.has(key) ? ' · 일정 있음' : ''}`;
+          const spoken = `${props.highlight.has(key) ? '검색 기간, ' : ''}${isToday ? '오늘, ' : ''}${summary}${scheduled.has(key) ? ' · 일정 있음' : ''}`;
           return (
             <button key={key} type="button" data-date={key} className={cls} title={summary} aria-label={spoken} aria-current={isToday ? 'date' : undefined} aria-pressed={isSel} tabIndex={key === focusKey ? 0 : -1} onClick={() => props.onSelect(r.info.date)}>
               <span className="d">{r.info.date.day}</span>

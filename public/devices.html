@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>복복모아 · 기기별 미리보기</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#203c34;background:#f5f2ea;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;background:white;border-bottom:2px solid #203c34;padding:14px clamp(12px,3vw,46px)}
+h1{font-size:18px;margin:0;display:flex;align-items:center;gap:12px}
+h1 span{font-weight:500;font-size:14px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+button,a{border:1px solid #c8c8b9;color:inherit;background:white;cursor:pointer;font:inherit;font-weight:600;border-radius:6px;min-height:42px;padding:8px 14px;text-decoration:none}
+[aria-pressed=true]{background:#203c34;color:white;border-color:#203c34}
+#stage{background:radial-gradient(#dedace 1px,transparent 1px) 0 0/12px 12px;display:grid;place-items:center;padding:16px;overflow:auto;min-height:340px}
+#frame{box-shadow:0 0 0 5px #203c34,0 9px 22px #203c3433;background:white;overflow:hidden;border-radius:8px}
+iframe{border:none;transform-origin:top left;display:block}
+footer{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:6px 22px;padding:10px 12px;background:white;border-top:1px solid #c8c8b9;text-align:center;word-break:keep-all}
+output{font-variant-numeric:tabular-nums;font-weight:600}
+@media(max-width:650px){nav{display:grid;grid-template-columns:repeat(4,1fr);width:100%;order:3}button,a{padding:6px 4px;font-size:12px}header{gap:8px;padding:8px 10px}footer{font-size:12px}h1{font-size:16px;gap:8px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>복복모아 <span>기기별 미리보기</span></h1>
+  <nav aria-label="화면 비율">
+    <button data-size="402,874">아이폰</button>
+    <button data-size="834,1210">아이패드 세로</button>
+    <button data-size="1210,834">아이패드 가로</button>
+    <button data-size="1512,982">맥북</button>
+  </nav>
+  <button id="zoom" aria-pressed="false">원본 크기</button>
+</header>
+<main id="stage"><div id="frame"><iframe title="복복모아 앱" src="./index.html"></iframe></div></main>
+<footer><output aria-live="polite"></output><span>앱 안에서 직접 조작해 보세요. 화면 비율을 바꿔도 입력한 내용은 유지돼요.</span></footer>
+<script>
+const buttons = [...document.querySelectorAll('nav button')];
+const app = document.querySelector('iframe');
+const stage = document.querySelector('main');
+const frame = document.querySelector('#frame');
+const zoom = document.querySelector('#zoom');
+let active = buttons[0], original = false;
+function resize(){
+  const [w,h] = active.dataset.size.split(',').map(Number);
+  const space = Math.max(340,innerHeight-document.querySelector('header').offsetHeight-document.querySelector('footer').offsetHeight);
+  const scale = original ? 1 : Math.min(1,(innerWidth-36)/w,(space-36)/h);
+  stage.style.height = space+'px';
+  stage.style.placeItems = original ? 'safe center' : 'center';
+  frame.style.width = w*scale+'px';
+  frame.style.height = h*scale+'px';
+  app.width=w; app.height=h;
+  app.style.transform = 'scale('+scale+')';
+  document.querySelector('output').value = active.textContent+' · '+w+' × '+h+' · '+Math.round(scale*100)+'%';
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===active)));
+  zoom.setAttribute('aria-pressed',String(original));
+  zoom.textContent = original ? '화면에 맞추기' : '원본 크기';
+}
+buttons.forEach(b=>b.onclick=()=>{active=b;resize()});
+zoom.onclick=()=>{original=!original;resize()};
+addEventListener('resize',resize);
+new ResizeObserver(resize).observe(document.querySelector('footer'));
+resize();
+</script>
+</body>
+</html>

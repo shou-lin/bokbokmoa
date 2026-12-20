@@ -129,7 +129,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cal-head { display: flex; align-items: center; justify-content: space-between; }
 .cal-head button { border: 0; background: none; font: 700 32px/56px var(--font-hand); color: var(--color-text-ink); min-width: 44px; }
 /* 달력도 줄 칸에 맞춘다: 요일 28, 날짜 칸 56 (아이패드 56, 컴퓨터 84) */
-.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); column-gap: 4px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 4px; }
 .cal-wd { text-align: center; font: 500 11px/var(--line) var(--font-ui); color: var(--color-text-muted); }
 .cal-wd:first-child { color: var(--color-text-caution); }
 .cal-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; height: 56px; border: 0; background: none; border-radius: 10px; padding: 0; font-family: var(--font-hand); color: var(--color-text-ink); }
@@ -203,7 +203,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .cols-finder > .p-top, .cols-settings > .p-schedules { grid-column: 2; }
   .cols-finder > .p-avoid, .cols-settings > .p-about { grid-column: 3; }
   .cal-cell { height: 84px; }
-  .cal-cell .r { display: block; font: 500 11px/var(--line) var(--font-ui); color: var(--color-text-muted); white-space: nowrap; }
+  .cal-cell .r { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 500 11px/var(--line) var(--font-ui); color: var(--color-text-muted); white-space: nowrap; }
 }
 .nav .today-label { display: none; }
 @media (min-width: 1400px) { .nav .today-label { display: block; } }
@@ -239,3 +239,15 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .statusbar, .nav-icon, .row-icon, .phone-banner { display: none; }
 /* 온보딩처럼 메뉴 없는 한 장짜리 화면은 넓은 화면에서도 폭을 좁게 둔다 */
 
+
+.search-legend { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.search-legend span::before, .cal-cell.searched::before { content: ''; display: inline-block; width: 6px; height: 6px; background: #3f63e0; }
+.search-legend span::before { margin-right: 6px; vertical-align: middle; }
+.cal-cell.searched::before { position: absolute; top: 2px; left: 2px; }
+
+.schedule-edit { display: grid; min-width: 0; min-height: 52px; padding: 6px 0; background: none; border: 0; color: inherit; text-align: left; font: inherit; }
+.schedule-edit span:first-child { font: 400 12px var(--font-ui); text-decoration: underline; }
+.schedule-form { max-width: 520px; margin: auto; }
+.schedule-form input:not([type]) { min-width: 0; flex: 1; border: 0; font: inherit; text-align: right; }
+.device-link { color: inherit; display: inline-flex; align-items: center; min-height: 44px; font: 600 14px var(--font-ui); }
+.sync-error { color: var(--color-text-caution); background: white; padding: 6px; font-size: 14px; }

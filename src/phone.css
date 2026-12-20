@@ -77,7 +77,7 @@
 [data-design='phone'] .columns > .sheet ~ .sheet { box-shadow: inset 0 3px 0 var(--px-lav2); }
 @media (min-width: 768px) and (orientation: landscape), (min-width: 1400px) {
   /* 여러 칸: 칸마다 높이가 같은 창 하나, 창 안에서 스크롤 */
-  [data-design='phone'] .columns { overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  [data-design='phone'] .columns { gap: 16px; overflow: visible; border: 0; border-radius: 0; background: none; box-shadow: none; }
   [data-design='phone'] .columns > .sheet {
     min-height: 0; overflow: auto; border-radius: 4px;
     background: var(--px-lav); border: 3px solid var(--px-navy);
@@ -163,7 +163,34 @@
 [data-design='phone'] .undo-row { display: flex; align-items: center; gap: 8px; margin: 8px 0; padding: 4px 4px 4px 12px; font: 400 12px var(--font-ui); color: var(--px-navy); background: #fff6b8; border: 2px solid var(--px-navy); }
 [data-design='phone'] :is(.btn, .mini-btn, .segmented button, .nav button, .cal-cell, .cal-head button, .sheet-close, .row, .pick-row):focus-visible { outline: 3px solid #3f63e0; outline-offset: 2px; }
 
-/* 달력 */
+/* 달력 너비와 남은 높이에 맞춰 4~6주를 같은 비율로 나눈다. */
+[data-design='phone'] .columns > .sheet:has(> .calendar-panel) { min-width: 0; min-height: 0; flex: 1; }
+[data-design='phone'] .calendar-panel { display: flex; flex-direction: column; height: 100%; container-type: inline-size; }
+[data-design='phone'] .calendar-panel > * { flex-shrink: 0; }
+[data-design='phone'] .calendar-panel .segmented { margin: 4px 0; }
+[data-design='phone'] .cal-grid {
+  flex: 1 0 auto; grid-template-rows: 28px; grid-auto-rows: minmax(48px, 1fr);
+  max-height: 580px; margin-bottom: 8px;
+}
+[data-design='phone'] .cal-grid .cal-cell { min-width: 0; height: auto; justify-content: center; container-type: size; }
+[data-design='phone'] .cal-grid .cal-cell .s { display: block; }
+[data-design='phone'] .cal-grid .cal-cell .d { padding: 0; line-height: 21px; }
+[data-design='phone'] .cal-grid .cal-cell .s { line-height: 17px; }
+[data-design='phone'] .cal-grid .cal-cell.today::after { bottom: 0; height: 2px; }
+[data-design='phone'] .cal-grid .cal-cell .star { top: 0; right: 0; font-size: 10px; }
+@container (max-width: 64px) or (max-height: 64px) {
+  [data-design='phone'] .cal-grid .cal-cell .r { display: none; }
+}
+@container (max-width: 320px) {
+  [data-design='phone'] .calendar-panel .cal-head h2 { font-size: 18px; }
+  [data-design='phone'] .calendar-panel .cal-grid { column-gap: 2px; }
+  [data-design='phone'] .calendar-panel .legend { gap: 8px; }
+}
+@media (min-width: 1400px) {
+  [data-design='phone'] .cols-status > .entry-sheet { grid-column: 2; }
+  [data-design='phone'] .cols-entry .phone-banner { display: none; }
+}
+
 [data-design='phone'] .cal-head button { min-width: 44px; min-height: 44px; margin-left: 6px; font: 700 24px var(--font-hand); color: var(--px-navy); background: #fff; border: 2px solid var(--px-navy); box-shadow: 2px 2px 0 var(--px-navy); }
 [data-design='phone'] .cal-wd { font: 700 12px/28px var(--font-ui); color: var(--px-navy); }
 [data-design='phone'] .cal-grid { row-gap: 4px; }
@@ -234,24 +261,18 @@
 /* ================================================================
    인트로: 문자 도착 → 봉투 열림 → 오늘 운세 타이핑
    ================================================================ */
-.intro {
-  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px;
-  background: radial-gradient(circle, rgb(255 255 255 / 0.35) 1px, transparent 1.2px) 0 0 / 6px 6px, var(--px-desk);
-  font-family: 'Galmuri11', 'Noto Sans KR', monospace; color: var(--px-navy); -webkit-font-smoothing: none;
-}
+/* 첫 문자, 로그인과 프로필도 모든 탭과 같은 창을 사용한다. */
+[data-design='phone'] .columns > .entry-sheet { padding: 0; overflow: hidden; }
+.intro { color: var(--px-navy); font-family: 'Galmuri11', 'Noto Sans KR', monospace; }
 .intro button { font-family: inherit; }
-/* 넓은 화면에서는 아이폰 17 Pro 크기(402×874)의 폰 한 대로 보여준다 */
-.intro-phone {
-  /* 화면이 낮으면 눌리지 않고 402:874 비율 그대로 작아진다 */
-  display: flex; flex-direction: column; height: min(874px, calc(var(--app-h, 100dvh) - 32px)); aspect-ratio: 402 / 874; max-width: 100%;
-  background: var(--px-lav); border: 3px solid var(--px-navy); box-shadow: inset 0 0 0 2px #fff, 6px 6px 0 var(--px-navy); overflow: hidden;
+.intro-phone { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+[data-design='phone'] :is(.cols-entry, .cols-status) > .entry-sheet { flex: 1; min-height: 0; }
+[data-design='phone'] .entry-sheet .intro-body > .sheet { padding: 0; border: 0; box-shadow: none; }
+.sync-busy { position: fixed; top: 6px; right: 12px; z-index: 40; background: var(--px-lav); padding: 4px; font-size: 12px; }
+@media (max-height: 650px) {
+  .entry-sheet .intro-sky { height: 92px; }
+  .entry-sheet .intro-sky.small { display: none; }
 }
-@media (max-width: 480px) {
-  .intro { padding: 0; }
-  .intro-phone { width: 100%; height: var(--app-h, 100dvh); aspect-ratio: auto; border: 0; box-shadow: none; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
-}
-.intro-status { border-width: 0 0 3px; }
-
 .intro-sky { position: relative; flex: none; display: grid; place-items: center; height: 168px; background: var(--px-clouds), var(--px-sky); border-bottom: 3px solid var(--px-navy); overflow: hidden; }
 .intro-globe { position: absolute; right: 12%; top: 18px; }
 /* 온보딩처럼 움직임 없는 화면의 낮은 하늘 */

@@ -72,13 +72,17 @@ export function BottomSheet({ label, onClose, children }: { label: string; onClo
 }
 
 /** 일정을 저장한 뒤 보여주는 확인. 캘린더 파일은 버튼을 눌렀을 때만 받는다 */
+export function GuestScheduleNote() {
+  return <p className="h-note">비회원 일정은 새로고침하거나 로그인하면 사라져요. 저장 후 ‘캘린더에 넣기’로 따로 보관하세요.</p>;
+}
+
 export function SavedNote({ saved, onExport }: { saved: Schedule | null; onExport: (s: Schedule) => void }) {
   return (
     <div role="status">
       {saved && (
         <>
           <p className="h-body title-ink">
-            ★ {saved.date.slice(5).replace('-', '/')} {saved.title} 적었어요
+            ★ {saved.date.slice(5).replace('-', '/')} {saved.title} 추가했어요
           </p>
           <button className="btn secondary" type="button" onClick={() => onExport(saved)}>
             캘린더에 넣기

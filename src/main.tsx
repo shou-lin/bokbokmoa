@@ -4,10 +4,14 @@ import { App } from './App';
 import './styles.css';
 import './designs.css';
 import './phone.css';
+import './almanac.css';
 
-// 기본은 폴더폰 문자함. 비교용: ?design=notepad(이전 스프링 메모장)|hanji|minimal|diary|pixel
-const design = new URLSearchParams(location.search).get('design') ?? 'phone';
-if (design !== 'notepad') document.documentElement.dataset.design = design;
+// 새 운세 달력과 폴더폰 버전은 반응형 창 구조를 공유한다.
+const design = new URLSearchParams(location.search).get('design') ?? 'almanac';
+if (design === 'almanac') {
+  document.documentElement.dataset.theme = 'almanac';
+  document.documentElement.dataset.design = 'phone';
+} else if (design !== 'notepad') document.documentElement.dataset.design = design;
 
 // 휴대폰 키보드가 올라오면 화면 높이가 줄어드는 브라우저가 있다. 키보드가 없을 때의 높이를 기억해 틀 높이로 쓰고,
 // 입력 중에 생긴 높이 변화는 무시한다 (회전하면 다시 잰다)

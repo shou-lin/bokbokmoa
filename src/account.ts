@@ -2,20 +2,20 @@
 // 로그인한 사람만 제작자에게 피드백을 보낼 수 있다. 읽기 권한은 DB 정책(supabase/bokbok.sql)이 제작자 이메일로 막는다.
 import { createClient, type Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
-import type { Profile } from './fortune/personal';
+import type { UserData } from './storage';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-export const supabase = url && key ? createClient(url, key, { auth: { storageKey: 'bokbokmoa.auth' } }) : null;
+const comparison = new URLSearchParams(location.search).has('comparison');
+export const supabase = url && key && !comparison ? createClient(url, key, { auth: { storageKey: 'bokbokmoa.auth' } }) : null;
 
 /** 제작자 모드 스위치를 보여줄 이메일. 피드백 읽기 권한도 DB에서 같은 이메일로만 열려 있다 */
 export const CREATOR_EMAIL = 'shourim01@korea.ac.kr';
 
 export function useSession() {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null);
   useEffect(() => {
     if (!supabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, []);
@@ -50,25 +50,29 @@ export async function signUp(email: string, password: string): Promise<Result> {
 }
 
 export async function signOut() {
-  await supabase?.auth.signOut();
+  const result = await supabase?.auth.signOut({ scope: 'local' });
+  return result?.error ? '로그아웃하지 못했어요. 연결을 확인하고 다시 시도해 주세요.' : undefined;
 }
 
-type ProfileRow = { birth_date: string; calendar: 'solar' | 'lunar'; is_leap_month: boolean; birth_time: string | null };
-
-export async function loadProfile(): Promise<Profile | null> {
-  if (!supabase) return null;
-  const { data } = await supabase.from('bokbok_profiles').select('birth_date, calendar, is_leap_month, birth_time').maybeSingle<ProfileRow>();
-  return data ? { birthDate: data.birth_date, calendar: data.calendar, isLeapMonth: data.is_leap_month, birthTime: data.birth_time ?? undefined } : null;
+// 게스트 프로필은 자동 업로드하지 않는다. 서버에서 읽은 버전과 같을 때만 갱신한다.
+export async function loadAccount(id: string) {
+  if (!supabase) throw new Error('계정 연결을 확인해 주세요');
+  const { data, error } = await supabase.from('bokbok_accounts').select('payload,version')
+    .eq('user_id', id).maybeSingle<{ payload: UserData; version: number }>();
+  if (error) throw new Error(explain(error.message));
+  return data;
 }
 
-/** null이면 서버의 내 정보도 지운다 */
-export async function saveProfile(userId: string, p: Profile | null) {
-  if (!supabase) return;
-  if (!p) {
-    await supabase.from('bokbok_profiles').delete().eq('user_id', userId);
-    return;
-  }
-  await supabase.from('bokbok_profiles').upsert({ user_id: userId, birth_date: p.birthDate, calendar: p.calendar, is_leap_month: p.isLeapMonth ?? false, birth_time: p.birthTime ?? null, updated_at: new Date().toISOString() });
+export async function saveAccount(id: string, payload: UserData, version: number) {
+  if (!supabase) throw new Error('계정 연결을 확인해 주세요');
+  const table = supabase.from('bokbok_accounts');
+  const query = version === 0
+    ? table.insert({ user_id: id, payload, version: 1 })
+    : table.update({ payload, version: version + 1 }).eq('user_id', id).eq('version', version);
+  const { data, error } = await query.select('version').maybeSingle();
+  if (error && error.code !== '23505') throw new Error(explain(error.message));
+  if (!data) throw new Error('다른 창에서 계정 정보가 바뀌었어요. 새로고침하면 그 내용을 불러와요.');
+  return data.version as number;
 }
 
 export type Feedback = { id: string; email: string; message: string; created_at: string };

@@ -1,13 +1,14 @@
 import { addDays, fmt, type YMD, WEEKDAYS } from '../fortune/date';
 import type { Saju } from '../fortune/personal';
-import { average, gradeOfAverage, scoreDay, scoreRange } from '../fortune/score';
+import { type Field, average, gradeOfAverage, scoreDay, scoreRange } from '../fortune/score';
 import type { Schedule } from '../storage';
 import { PixelIcon } from '../pixel';
 import { Sheet, SourceLines, Sticky, signalText, shortName, sourceLabel, summaryOf } from '../ui';
 
-const kindField = { 이사: '이동', 계약: '계약', '개업/투자': '재물', 기타: '종합' } as const;
-
-export function Today({ today, me, schedules, onOpenSettings }: { today: YMD; me?: Saju; schedules: Schedule[]; onOpenSettings: () => void }) {
+import { BokjjiChat } from './BokjjiChat';
+import { Landscape } from './Welcome';
+import { fieldScore, KIND_FIELDS } from '../fortune/finder';
+export function Today({ today, me, schedules, openDate, onOpenSettings }: { today: YMD; me?: Saju; schedules: Schedule[]; openDate?: (date: YMD, field: Field) => void; onOpenSettings: () => void }) {
   const day = scoreDay(today, me);
   const general = me ? scoreDay(today) : day;
   const avg = day.average.종합;
@@ -32,6 +33,7 @@ export function Today({ today, me, schedules, onOpenSettings }: { today: YMD; me
         {day.info.lunar.month}월 {day.info.lunar.day}일
       </p>
       <h1 className="today-score" style={{ margin: 0 }} aria-label={`오늘 평균 ${avg}점, ${gradeOfAverage(avg)}`}>
+        {document.documentElement.dataset.theme === 'almanac' && <Landscape day={day} miniature />}
         <span className="ts-label">오늘의 운세 · {me ? '나에게' : `${day.sources.length}개 나라`} 평균</span>
         <span className="ts-num">
           {avg}
@@ -43,6 +45,7 @@ export function Today({ today, me, schedules, onOpenSettings }: { today: YMD; me
         </span>
       </h1>
       <p className="h-body">{day.conflicts.length && gradeOfAverage(avg) === '보통' ? '나라마다 엇갈리는 날' : summaryOf(day)}</p>
+      {openDate && <BokjjiChat today={today} me={me} openDate={openDate} />}
       <SourceLines day={day} field="종합" />
       {day.alerts.map((a) => (
         <p key={a.name} className="caution-note">
@@ -58,14 +61,14 @@ export function Today({ today, me, schedules, onOpenSettings }: { today: YMD; me
           {upcoming.map((s) => {
             const d = scoreDay({ year: +s.date.slice(0, 4), month: +s.date.slice(5, 7), day: +s.date.slice(8, 10) }, me);
             const dday = Math.round((Date.parse(s.date) - Date.parse(fmt(today))) / 86400000);
-            const f = kindField[s.kind];
+            const fields = KIND_FIELDS[s.kind];
             return (
               <div key={s.id}>
                 <p className="h-body">
                   ★ {s.date.slice(5).replace('-', '/')} {s.title} · {dday === 0 ? 'D-day' : `D-${dday}`}
                 </p>
                 <p className="h-note">
-                  그날 {f} 평균 {d.average[f]}점
+                  그날 {fields.join('·')} 평균 {fieldScore(d, fields)}점
                 </p>
               </div>
             );

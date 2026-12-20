@@ -66,12 +66,12 @@ export function StatusBar({ className = '' }: { className?: string }) {
   );
 }
 
-/** 폴더폰 한 대: 인트로와 온보딩이 같은 크기(아이폰 17 Pro 402×874)의 틀을 쓴다 */
+/** 문자, 로그인과 온보딩을 공통 창 안에 표시한다 */
 export function PhoneShell({ title, icon = 'envelope', right, sky, keys, label, onPointerDown, children }: { title: string; icon?: IconName; right?: ReactNode; sky?: ReactNode; keys?: ReactNode; label?: string; onPointerDown?: () => void; children: ReactNode }) {
   return (
-    <div className="intro" onPointerDown={onPointerDown}>
+    <section className="sheet entry-sheet intro" onPointerDown={onPointerDown}>
       <section className="intro-phone" aria-label={label ?? title}>
-        <StatusBar className="intro-status" />
+
         {sky ?? (
           <div className="intro-sky small" aria-hidden="true">
             <PixelIcon name="globe" size={4} className="intro-globe" />
@@ -86,7 +86,7 @@ export function PhoneShell({ title, icon = 'envelope', right, sky, keys, label, 
         <div className="intro-body">{children}</div>
         {keys && <div className="intro-keys">{keys}</div>}
       </section>
-    </div>
+    </section>
   );
 }
 

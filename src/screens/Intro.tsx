@@ -29,7 +29,7 @@ function messageOf(today: YMD, me?: Saju) {
     .join('\n');
 }
 
-export function Intro({ today, me, onDetail, onSkip }: { today: YMD; me?: Saju; onDetail: () => void; onSkip: () => void }) {
+export function Intro({ today, me, onLogin, onDetail, onSkip }: { today: YMD; me?: Saju; onLogin?: () => void; onDetail: () => void; onSkip: () => void }) {
   const reduced = useMemo(() => matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const text = useMemo(() => messageOf(today, me), [today, me]);
   const received = useClock();
@@ -132,6 +132,11 @@ export function Intro({ today, me, onDetail, onSkip }: { today: YMD; me?: Saju; 
             </button>
           ) : (
             <>
+              {onLogin && <button type="button" className="intro-choice" onClick={onLogin}>
+                <PixelIcon name="me" size={2} />
+                <span className="grow">로그인 · 회원가입<small>내 운세와 일정을 이어서 봐요</small></span>
+                <span aria-hidden="true">▷</span>
+              </button>}
               <button ref={firstChoice} type="button" className="intro-choice" onClick={onDetail}>
                 <PixelIcon name="me" size={2} />
                 <span className="grow">

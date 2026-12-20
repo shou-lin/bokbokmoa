@@ -4,11 +4,11 @@ import type { Saju } from '../fortune/personal';
 import { type Field, scoreDay } from '../fortune/score';
 import type { Kind, Schedule } from '../storage';
 import { PixelIcon } from '../pixel';
-import { josa, SavedNote, SourceLines, Sticky, signalText, shortName, sourceLabel } from '../ui';
+import { josa, GuestScheduleNote, SavedNote, SourceLines, Sticky, signalText, shortName, sourceLabel } from '../ui';
 
 const fieldKind: Record<Field, Kind> = { 종합: '기타', 이동: '이사', 계약: '계약', 재물: '개업/투자' };
 
-export function DayDetail({ date, me, field, schedules, onAdd, onExport }: { date: YMD; me?: Saju; field: Field; schedules: Schedule[]; onAdd: (s: Omit<Schedule, 'id' | 'createdAt'>) => Schedule; onExport: (s: Schedule) => void }) {
+export function DayDetail({ date, me, field, schedules, signedIn, onAdd, onExport }: { date: YMD; me?: Saju; field: Field; schedules: Schedule[]; signedIn: boolean; onAdd: (s: Omit<Schedule, 'id' | 'createdAt'>) => Schedule; onExport: (s: Schedule) => void }) {
   const day = scoreDay(date, me);
   const [title, setTitle] = useState('');
   const [adding, setAdding] = useState(false);
@@ -64,6 +64,7 @@ export function DayDetail({ date, me, field, schedules, onAdd, onExport }: { dat
               <input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예: 새집 이사" style={{ font: 'inherit', border: 0, textAlign: 'right', minWidth: 0 }} />
             </label>
           </div>
+          {!signedIn && <GuestScheduleNote />}
           <button className="btn primary" type="submit" disabled={!title.trim()}>
             일정으로 저장
           </button>
