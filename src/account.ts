@@ -73,6 +73,7 @@ export async function loadAccount(id: string) {
   return data;
 }
 
+export class AccountConflict extends Error {}
 export async function saveAccount(id: string, payload: UserData, version: number) {
   if (localOnly) return browser.save(id, payload, version);
   if (!supabase) throw new Error('계정 연결을 확인해 주세요');
@@ -82,7 +83,7 @@ export async function saveAccount(id: string, payload: UserData, version: number
     : table.update({ payload, version: version + 1 }).eq('user_id', id).eq('version', version);
   const { data, error } = await query.select('version').maybeSingle();
   if (error && error.code !== '23505') throw new Error(explain(error.message));
-  if (!data) throw new Error('다른 창에서 계정 정보가 바뀌었어요. 새로고침하면 그 내용을 불러와요.');
+  if (!data) throw new AccountConflict('다른 창에서 계정 정보가 바뀌었어요. 새로고침하면 그 내용을 불러와요.');
   return data.version as number;
 }
 

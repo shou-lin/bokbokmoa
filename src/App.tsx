@@ -1,5 +1,6 @@
+import { joinHistory } from './conversations';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CREATOR_EMAIL, saveAccount, supabase, signOut, useSession } from './account';
+import { localOnly, CREATOR_EMAIL, saveAccount, supabase, signOut, useSession } from './account';
 import { type Profile, sajuOf } from './fortune/personal';
 import { type Field, gradeOfAverage, scoreDay } from './fortune/score';
 import { buildIcs, openIcs } from './ics';
@@ -131,7 +132,6 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   }, []);
   const [data, setData] = useState(initial);
   const { profile, schedules, onboarded } = data;
-  const sync = useAccountSave(userId, initial, version, data);
   const changeProfile = (profile: Profile | null) => setData((d) => ({ ...d, profile }));
   const setOnboarded = (value: boolean) => setData((d) => d.onboarded === value ? d : { ...d, onboarded: value });
   const setSchedules = (next: Schedule[] | ((list: Schedule[]) => Schedule[])) =>
@@ -158,6 +158,7 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   });
   const [landing, setLanding] = useState(modern && !direct && (bok || !userId));
   const messagesOpen = bok && messageDate === fmt(today);
+  const sync = useAccountSave(userId, initial, version, data, setData, messagesOpen);
   const splitMessages = useMedia('(min-width: 768px)');
   const [guide, setGuide] = useState(() => !bok && modern && !direct && !!userId && !initial.onboarded && needsGuide());
   const [intro, setIntro] = useState(() => !modern && !direct && !introSeen());
@@ -277,12 +278,19 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
     setThread(id);
     openFront(true);
   }
-  function showList() { setThread(null); openFront(true); }
+  function showList() {
+    if(splitMessages)readTopic(data.history?.at(-1)?.sender??-1);
+    else {setThread(null);openFront(true)}
+  }
+  // Direct links and switching from the phone layout also need a selected conversation.
+  useEffect(()=>{
+    if(messagesOpen&&splitMessages&&thread===null)readTopic(data.history?.at(-1)?.sender??-1);
+  },[messagesOpen,splitMessages,thread]);
   const frontPage = messagesOpen ? (
     <MailLayout composing={thread===null} onQuestion={text=>{firstQuestion.current=text;readTopic(-1)}}>
-      {(splitMessages || thread === null) && <Inbox home={() => openFront(false)} selected={thread}/>}
+      {(splitMessages || thread === null) && <Inbox selected={thread}/>}
       {thread !== null ? <BokMessages key={fmt(today) + thread} today={today} me={me} schedules={schedules} openDate={openDate}
-        close={showList} details={() => navigate('home')}
+        close={()=>setThread(null)} details={() => navigate('home')}
         original={() => { navigate('home'); setIntro(true); }} /> :
         splitMessages && <section className="mail-empty">
           <button onClick={()=>readTopic(-1)}><ContactPhoto id={-1}/>
@@ -371,7 +379,12 @@ function Workspace({ initial, userId, email, version = 0 }: { initial: UserData;
   const detail = <DayDetail signedIn={!!userId} key={fmt(selected)} date={selected} me={calMe} field={field} schedules={schedules} onAdd={addSchedule} onExport={exportSchedule} />;
 
   return (
-    <MailContext.Provider value={{ thread:thread ?? -1, takeQuestion:()=>{const text=firstQuestion.current;firstQuestion.current='';return text}, list:received, unread, open:readTopic, request:sendTopic, showList }}>
+    <MailContext.Provider value={{
+      thread:thread ?? -1, history:data.history,
+      addTurn:turn=>setData(d=>({...d,history:joinHistory(d.history,[turn])})),
+      storage:!userId?'guest':localOnly?'browser':'account',
+      saving:sync.busy, failed:!!sync.error,
+      takeQuestion:()=>{const text=firstQuestion.current;firstQuestion.current='';return text}, list:received, unread, open:readTopic, request:sendTopic, showList }}>
       {bok ? <nav className="bok-tabs" aria-label="메뉴">
         <button type="button" data-unread={anyNew || undefined} aria-label={anyNew ? '오늘, 새 메시지' : '오늘 메시지'} aria-current={messagesOpen || intro ? 'page' : undefined} onClick={showList}>
           <BokIcon name="envelope" />오늘

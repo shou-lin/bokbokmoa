@@ -30,7 +30,7 @@ export function AccountGroup({ email, isCreator, creatorOn, onCreator, onGuest, 
           )}
         </div>
         {message && <p className="h-note" role="alert">{message}</p>}
-        <p className="ui-caption">{localOnly ? '이 브라우저에서 다시 로그인하면 내 정보와 일정을 불러와요.' : '다른 기기에서 같은 계정으로 로그인하면 생년월일시와 일정을 불러와요.'}</p>
+        <p className="ui-caption">{localOnly ? '이 브라우저에서 다시 로그인하면 내 정보와 일정, 대화를 불러와요.' : '다른 기기에서 같은 계정으로 로그인하면 생년월일시와 일정, 대화를 불러와요.'}</p>
       </>
     );
   }
@@ -60,8 +60,8 @@ export function AccountGroup({ email, isCreator, creatorOn, onCreator, onGuest, 
         : <>매일 앱에서 복찌의 문자를 받고<br />내 정보와 일정도 저장해 보세요.</>}</p>}
       {!canLogin ? <p className="h-note" role="status">여기서는 비회원으로만 둘러볼 수 있어요.</p> :
         <p className="ui-caption">{localOnly
-          ? '이 브라우저에만 내 정보와 일정을 저장해요. 비밀번호를 잊거나 사이트 데이터를 지우면 복구할 수 없어요.'
-          : '로그인하면 생년월일시와 일정을 다른 기기에서도 불러올 수 있어요.'}
+          ? '이 브라우저에만 내 정보와 일정, 대화를 저장해요. 비밀번호를 잊거나 사이트 데이터를 지우면 복구할 수 없어요.'
+          : '로그인하면 생년월일시와 일정, 대화를 다른 기기에서도 불러올 수 있어요.'}
           {!onGuest && ' 비회원 정보는 옮겨지지 않아요.'}</p>}
       <div className="group">
         <label className="row">

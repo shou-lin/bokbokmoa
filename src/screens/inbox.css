@@ -134,3 +134,16 @@ html[data-bok] .mail-layout .sms-page.bj-chat { height:100%; border:0; border-ra
   100%{opacity:0;transform:translate(80px,-168px) scale(1.2)}
 }
 @media(prefers-reduced-motion:reduce){.message-effect{display:none}.message-effect i{animation:none}}
+
+.inbox-page header {display:grid; grid-template-columns:1fr auto 1fr}
+.inbox-page header h1 {grid-column:2}
+.inbox-page header button {justify-self:end}
+.inbox-page .inbox-row small {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.mail-layout .sms-page {position:relative}
+.mail-layout .message-effect {inset:82px 0 min(130px,25%)}
+.mail-layout .show-history {display:block;margin:auto;color:#087cf0}
+@media(min-width:768px){
+  .mail-layout .sms-page header button:first-child {display:none}
+  .mail-layout .sms-page .bj-log {padding-inline:clamp(18px,3vw,50px)}
+  .mail-layout .sms-page .message-bar {padding-inline:clamp(18px,3vw,50px)}
+}

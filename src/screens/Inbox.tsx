@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { ChatTurn } from '../conversations';
 import brand from '../assets/bokjji/brand.png';
 import atlas from '../assets/bokjji/contacts.png';
 import { contacts, topicText, type Delivery } from '../fortune/inbox';
@@ -9,6 +10,10 @@ import type { Saju } from '../fortune/personal';
 
 export const MailContext = createContext({
   thread: -1,
+  history: undefined as ChatTurn[]|undefined,
+  addTurn: (_turn:ChatTurn)=>{},
+  storage:'guest' as 'guest'|'browser'|'account',
+  saving:false,failed:false,
   takeQuestion: ():string => '',
   list: [] as Delivery[],
   unread: false,
@@ -22,17 +27,22 @@ export function ContactPhoto({ id }: { id:number }) {
     { backgroundImage:'url('+atlas+')', backgroundSize:'300% 300%', backgroundPosition:(id % 3)*50+'% '+Math.floor(id / 3)*50+'%' }} />;
 }
 
-export function Inbox({ home, selected }: { home:()=>void; selected:number|null }) {
-  const { list, unread, open } = useContext(MailContext);
+export function Inbox({ selected }: { selected:number|null }) {
+  const { list, unread, open, history } = useContext(MailContext);
   const [search, setSearch] = useState('');
   const [onlyNew, setOnlyNew] = useState(false);
   const matches = (s:string) => s.includes(search.trim());
   const active = contacts.map((c,id) => ({...c,id})).filter(c => matches(c.name + c.label) && (!onlyNew || list.some(d => d.id === c.id && !d.read)));
-  const recent = [...list, { id:-1, date:'', time:'오늘', read:!unread }].filter(d =>
+  const latest=new Map(history?.map(turn=>[turn.sender,turn]));
+  const rows=[...list,{id:-1,date:'',time:'오늘',read:!unread}];
+  for(const [id,turn] of latest){
+    if(contacts[id]&&!rows.some(d=>d.id===id))rows.push({id,date:turn.date,time:turn.time,read:true});
+  }
+  const recent = rows.sort((a,b)=>(latest.get(b.id)?.createdAt??0)-(latest.get(a.id)?.createdAt??0)).filter(d =>
     (!onlyNew || !d.read) && matches(d.id < 0 ? '복찌 오늘의 운세' : contacts[d.id].name + contacts[d.id].label));
   return <main className="inbox-page">
     <header>
-      <button onClick={home}>‹ 홈</button><h1>메시지</h1>
+      <h1>메시지</h1>
       <button aria-label={onlyNew?'모든 메시지':'안 읽은 메시지만 보기'} aria-pressed={onlyNew} onClick={()=>setOnlyNew(!onlyNew)}>
         <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" fill="none" aria-hidden="true"><path d="M3 6h18M6 12h12M9 18h6"/></svg>
       </button>
@@ -54,8 +64,9 @@ export function Inbox({ home, selected }: { home:()=>void; selected:number|null 
         {!d.read && <i aria-label="안 읽음"/>}
         <ContactPhoto id={d.id}/>
         <span><b>{d.id < 0 ? '복찌' : contacts[d.id].name}</b>
-          <small>{d.id < 0 ? '오늘의 운세' : '오늘의 '+contacts[d.id].label} · {d.read ? '다시 읽기' : '새 문자 도착'}</small></span>
-        <time>{d.time}　›</time>
+          <small>{d.read&&latest.has(d.id)?latest.get(d.id)?.question:
+            (d.id < 0 ? '오늘의 운세' : '오늘의 '+contacts[d.id].label)+' · '+(d.read ? '다시 읽기' : '새 문자 도착')}</small></span>
+        <time>{d.read?latest.get(d.id)?.time??d.time:d.time}　›</time>
       </button>)}
     </div>
     <footer><input type="search" aria-label="복찌와 운세 검색" placeholder="검색" value={search} onChange={e=>setSearch(e.target.value)}/>

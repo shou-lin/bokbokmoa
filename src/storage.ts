@@ -1,3 +1,4 @@
+import type { ChatTurn } from "./conversations";
 import type { Delivery } from './fortune/inbox';
 import type { Profile } from './fortune/personal';
 
@@ -17,6 +18,7 @@ export interface UserData {
   onboarded: boolean;
   lastLetterRead?: string;
   messages?: Delivery[];
+  history?: ChatTurn[];
 }
 
 export const emptyData = (): UserData => ({ profile: null, schedules: [], onboarded: false });
